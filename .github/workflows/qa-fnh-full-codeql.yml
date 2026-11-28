@@ -24,13 +24,14 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0 # compare against immutable base even after QA workflow revisions
           persist-credentials: false
       - name: Assert QA source is the immutable PR #3 candidate
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "bac503ea6f4136956ee6e1658e68b17671cba30d"
-          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/qa-fnh-full-codeql.yml"
+          git merge-base --is-ancestor "bac503ea6f4136956ee6e1658e68b17671cba30d" HEAD
+          test "$(git diff --name-only "bac503ea6f4136956ee6e1658e68b17671cba30d" HEAD)" = ".github/workflows/qa-fnh-full-codeql.yml"
           test -z "$(git status --porcelain)"
           echo "BASE_CANDIDATE_SOURCE_VERIFIED=bac503ea6f4136956ee6e1658e68b17671cba30d"
       - name: Initialize full source CodeQL (not PR incremental)
