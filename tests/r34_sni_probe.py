@@ -16,9 +16,16 @@ for host in HOSTS:
             raw=socket.socket(socket.AF_INET,socket.SOCK_STREAM);raw.settimeout(4);raw.bind((LOCAL,0));raw.connect((ip,443))
             row["tcp"]=True
             ctx=ssl.create_default_context()
+            # Explicitly reject obsolete TLS 1.0/1.1, regardless of host defaults.
+            ctx.minimum_version=ssl.TLSVersion.TLSv1_2
             if mode=="no_sni":
-                ctx.check_hostname=False;ctx.verify_mode=ssl.CERT_NONE; server_name=None
-            else: server_name=host
+                # No server hostname is available for identity matching, but
+                # a trusted certificate chain is still mandatory (CERT_REQUIRED).
+                ctx.check_hostname=False; server_name=None
+                row["certificateValidation"]="TRUSTED_CHAIN_ONLY_NO_HOSTNAME"
+            else:
+                server_name=host
+                row["certificateValidation"]="TRUSTED_CHAIN_AND_HOSTNAME"
             ss=ctx.wrap_socket(raw,server_hostname=server_name)
             row["tls"]=True;row["tlsVersion"]=ss.version();row["cipher"]=ss.cipher()[0];row["seconds"]=round(time.time()-t,3)
             ss.close()

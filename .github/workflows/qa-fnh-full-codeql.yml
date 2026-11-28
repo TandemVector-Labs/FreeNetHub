@@ -30,10 +30,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "bac503ea6f4136956ee6e1658e68b17671cba30d" HEAD
-          test "$(git diff --name-only "bac503ea6f4136956ee6e1658e68b17671cba30d" HEAD)" = ".github/workflows/qa-fnh-full-codeql.yml"
+          git merge-base --is-ancestor "2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb" HEAD
+          test "$(git diff --name-only "2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb" HEAD)" = ".github/workflows/qa-fnh-full-codeql.yml"
           test -z "$(git status --porcelain)"
-          echo "BASE_CANDIDATE_SOURCE_VERIFIED=bac503ea6f4136956ee6e1658e68b17671cba30d"
+          echo "BASE_CANDIDATE_SOURCE_VERIFIED=2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb"
       - name: Initialize full source CodeQL (not PR incremental)
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4 (2026-11-24)
         with:
@@ -79,7 +79,7 @@ jobs:
                       path_rules[(path, rule_id)] += 1
                       matches.append(item)
           summary = {
-              "base": "bac503ea6f4136956ee6e1658e68b17671cba30d",
+              "base": "2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb",
               "language": os.environ["SCAN_LANGUAGE"],
               "method": "CodeQL default-suite full-source push branch, upload=never",
               "sarif_files": len(sarif),
@@ -94,7 +94,7 @@ jobs:
           print(message)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
               out.write("## Full-source CodeQL audit — " + summary["language"] + "\n\n")
-              out.write("Base PR candidate: `bac503ea6f4136956ee6e1658e68b17671cba30d`. ")
+              out.write("Base PR candidate: `2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb`. ")
               out.write("These are full-branch security results, not the incremental PR report. ")
               out.write("No SARIF was uploaded to code scanning.\n\n")
               out.write("**Result count: " + str(summary["total_results"]) + "**\n\n")

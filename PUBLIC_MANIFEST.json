@@ -10,8 +10,8 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 40055,
-      "sha256": "3DB554402AE67CE12D4350C3336326551D0D86DABB394FB0C9B55750A87109C8"
+      "bytes": 40179,
+      "sha256": "F73A029A60B05ECA5DFBA97DDC363D7366D56200F4F5403FD4C64D8A7B996A81"
     },
     {
       "file": ".github/workflows/r54-isolated-acceptance.yml",
@@ -2485,8 +2485,8 @@
     },
     {
       "file": "tests/r34_sni_probe.py",
-      "bytes": 1300,
-      "sha256": "295883646441D4A15BF70620DD6E1E4E4D3B1E59F0BDD98E7067B407C69401B8"
+      "bytes": 1735,
+      "sha256": "0995EF53FE85B49AABDCC9B9D376F5359E2B6ABDF24E289A40C5D620DA4973FC"
     },
     {
       "file": "tests/r34_stun_mapping_probe.py",
@@ -2735,8 +2735,8 @@
     },
     {
       "file": "tests/test_r34_direct_network.py",
-      "bytes": 2573,
-      "sha256": "F73E28FF2965BAD705EDEA43198D2B7DC97BE3DE223EA34EC6FB9E48B42CFF29"
+      "bytes": 6714,
+      "sha256": "D1C9E491FEAB9380AA39D03732EF25EB18B377ADA6286FEDA5FC8954582405E3"
     },
     {
       "file": "tests/test_r36_directdpi_product.py",
