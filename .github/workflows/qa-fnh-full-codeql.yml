@@ -1,4 +1,4 @@
-name: QA full-branch CodeQL (read-only, do not upload alerts)
+name: QA extended full-branch CodeQL (read-only, do not upload alerts)
 
 # Temporary verification branch: a PUSH event rather than a PR-diff analysis.
 # Never merge this test workflow into main or PR #3.
@@ -39,6 +39,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
+          queries: security-extended
       - name: Analyze full source without changing repository security alerts
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
@@ -81,7 +82,7 @@ jobs:
           summary = {
               "base": "2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb",
               "language": os.environ["SCAN_LANGUAGE"],
-              "method": "CodeQL default-suite full-source push branch, upload=never",
+              "method": "CodeQL security-extended full-source push branch, upload=never",
               "sarif_files": len(sarif),
               "total_results": len(matches),
               "by_rule": dict(sorted(rule_counts.items())),
@@ -93,7 +94,7 @@ jobs:
           message = "QA_FULL_CODEQL_SUMMARY=" + json.dumps(summary, ensure_ascii=False, sort_keys=True)
           print(message)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## Full-source CodeQL audit — " + summary["language"] + "\n\n")
+              out.write("## Full-source CodeQL security-extended audit — " + summary["language"] + "\n\n")
               out.write("Base PR candidate: `2b4fec1776a15e42ed19eb5ec9d2ab1baebfa6bb`. ")
               out.write("These are full-branch security results, not the incremental PR report. ")
               out.write("No SARIF was uploaded to code scanning.\n\n")
