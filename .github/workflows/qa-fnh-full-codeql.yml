@@ -1,0 +1,103 @@
+name: QA full-branch CodeQL (read-only, do not upload alerts)
+
+# Temporary verification branch: a PUSH event rather than a PR-diff analysis.
+# Never merge this test workflow into main or PR #3.
+on:
+  push:
+    branches:
+      - qa/security-full-codeql-bac503-20261129
+
+permissions:
+  contents: read
+
+jobs:
+  full-source:
+    if: github.repository == 'TandemVector-Labs/FreeNetHub'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, csharp, javascript-typescript]
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Assert QA source is the immutable PR #3 candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "bac503ea6f4136956ee6e1658e68b17671cba30d"
+          test "$(git diff --name-only HEAD^ HEAD)" = ".github/workflows/qa-fnh-full-codeql.yml"
+          test -z "$(git status --porcelain)"
+          echo "BASE_CANDIDATE_SOURCE_VERIFIED=bac503ea6f4136956ee6e1658e68b17671cba30d"
+      - name: Initialize full source CodeQL (not PR incremental)
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4 (2026-11-24)
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - name: Analyze full source without changing repository security alerts
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        with:
+          upload: never
+          upload-database: 'false'
+          output: ${{ runner.temp }}/qa-fullcodeql-sarif
+      - name: Publish inspectable source-wide SARIF summary in this job
+        shell: bash
+        env:
+          SARIF_DIR: ${{ runner.temp }}/qa-fullcodeql-sarif
+          SCAN_LANGUAGE: ${{ matrix.language }}
+        run: |
+          python3 - <<'PY'
+          import collections
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["SARIF_DIR"])
+          sarif = sorted(root.rglob("*.sarif"))
+          if not sarif:
+              raise RuntimeError(f"Missing SARIF output at {root}")
+          matches = []
+          path_rules = collections.Counter()
+          rule_counts = collections.Counter()
+          for filename in sarif:
+              data = json.loads(filename.read_text(encoding="utf-8"))
+              if data.get("version") != "2.1.0":
+                  raise RuntimeError(f"Unexpected SARIF version in {filename}")
+              for run in data.get("runs", []):
+                  for item in run.get("results", []):
+                      rule_id = item.get("ruleId", "unknown")
+                      rule_counts[rule_id] += 1
+                      path = "unlocated"
+                      loc = item.get("locations", [])
+                      if loc:
+                          path = loc[0].get("physicalLocation", {}).get("artifactLocation", {}).get("uri", path)
+                      path_rules[(path, rule_id)] += 1
+                      matches.append(item)
+          summary = {
+              "base": "bac503ea6f4136956ee6e1658e68b17671cba30d",
+              "language": os.environ["SCAN_LANGUAGE"],
+              "method": "CodeQL default-suite full-source push branch, upload=never",
+              "sarif_files": len(sarif),
+              "total_results": len(matches),
+              "by_rule": dict(sorted(rule_counts.items())),
+              "by_path_rule": [
+                  {"path": name, "rule": rule, "count": count}
+                  for (name, rule), count in sorted(path_rules.items())
+              ],
+          }
+          message = "QA_FULL_CODEQL_SUMMARY=" + json.dumps(summary, ensure_ascii=False, sort_keys=True)
+          print(message)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write("## Full-source CodeQL audit — " + summary["language"] + "\n\n")
+              out.write("Base PR candidate: `bac503ea6f4136956ee6e1658e68b17671cba30d`. ")
+              out.write("These are full-branch security results, not the incremental PR report. ")
+              out.write("No SARIF was uploaded to code scanning.\n\n")
+              out.write("**Result count: " + str(summary["total_results"]) + "**\n\n")
+              out.write("| Rule ID | Results |\n|---|---:|\n")
+              for rule, count in sorted(rule_counts.items()):
+                  out.write("| `" + rule + "` | " + str(count) + " |\n")
+          PY
