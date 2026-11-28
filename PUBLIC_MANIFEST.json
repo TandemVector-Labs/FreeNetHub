@@ -10,8 +10,8 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 39898,
-      "sha256": "185402BE616C739B9916F16179BF454727B0B04AC845A8C636D19D467278DEDA"
+      "bytes": 40055,
+      "sha256": "3DB554402AE67CE12D4350C3336326551D0D86DABB394FB0C9B55750A87109C8"
     },
     {
       "file": ".github/workflows/r54-isolated-acceptance.yml",
@@ -2579,6 +2579,11 @@
       "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
     },
     {
+      "file": "tests/Test-ShellBackupLifecycle.ps1",
+      "bytes": 6899,
+      "sha256": "BD334B8D68CCBC0D9CDF5298ECFC6FF51C75C87C850E1D551C0D685D469DCB21"
+    },
+    {
       "file": "tests/Test-ShellLaunchContract.ps1",
       "bytes": 1263,
       "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
@@ -2995,13 +3000,13 @@
     },
     {
       "file": "windows/standalone/Install-FreeNetHubShell.ps1",
-      "bytes": 4177,
-      "sha256": "622E77FC078DDAB90F9BB440812E7087EBAF1F44DD113A7E383056A636DC3F8E"
+      "bytes": 4483,
+      "sha256": "8101EC399180AC081A52E64ECCFCE436639826AD43BBB3620943477353A7A328"
     },
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "9283752A5D06AB64D4A4A8D7B83D65510914DDBD8E5E1F0D742AC653E2B218EB"
+      "sha256": "C4944F5095E901C3A2610D016FE1F7ED17181F5683ACF6F9B6E0A9F32FEB01E6"
     },
     {
       "file": "windows/standalone/README_FA.md",

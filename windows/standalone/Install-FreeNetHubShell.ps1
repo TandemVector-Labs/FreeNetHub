@@ -33,8 +33,11 @@ $pwsh=@(
   "$env:ProgramFiles\PowerShell\7-preview\pwsh.exe"
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if(-not $pwsh){ throw 'PowerShell 7 (pwsh.exe) not found.' }
-$backup=Join-Path $Root ('backup\shell-v42-'+(Get-Date -Format 'yyyyMMdd-HHmmss'))
-New-Item -ItemType Directory -Force -Path $backup | Out-Null
+# Each install needs a distinct restore point, even when run within the same second.
+# Never use -Force here: overwriting a previous backup defeats rollback.
+$backup=Join-Path $Root ('backup\shell-v42-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'-'+[Guid]::NewGuid().ToString('N'))
+if(Test-Path -LiteralPath $backup){ throw 'Backup destination already exists; refusing overwrite.' }
+New-Item -ItemType Directory -Path $backup -ErrorAction Stop | Out-Null
 $out=Join-Path $Root 'FreeNetHub.exe'
 $oldShortcut=Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\FreeNet Hub.lnk'
 foreach($p in @($out,$oldShortcut,(Join-Path $Root 'FreeNetHub.ico'),(Join-Path $Root 'SHELL_HOST_STATUS.json'))){

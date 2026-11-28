@@ -23,6 +23,9 @@ jobs:
       - name: Reject untrusted Standalone PowerShell launch targets
         shell: pwsh
         run: ./tests/Test-ShellLaunchContract.ps1
+      - name: Preserve standalone shell backups across repeated installs and rollback
+        shell: pwsh
+        run: ./tests/Test-ShellBackupLifecycle.ps1
       - name: Verify mobile fail-closed gates
         run: python crossplatform/common/verify_fail_closed.py
       - name: R53 revision-aware update and installer identity
