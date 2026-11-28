@@ -38,6 +38,8 @@ jobs:
         run: ./tests/test_prepare_selective_upgrade.ps1
       - name: Engine unit tests
         run: python tests/test_engine.py
+      - name: R34 exact HTTPS URL mock and SNI TLS security regression
+        run: python tests/test_r34_direct_network.py
       - name: Selective Windows PAC policy and UI integration
         run: |
           python tests/test_windows_selective_routing.py
