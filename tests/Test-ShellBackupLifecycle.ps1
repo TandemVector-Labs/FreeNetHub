@@ -26,6 +26,8 @@ $oldStatusText='{"original":true}'
 $sentinel='FNH_PREVIOUS_BACKUP_MUST_REMAIN_BYTE_IDENTICAL'
 $preexisting=@()
 $tests=0
+$ownedProcess=$null
+$foreignProcess=$null
 function Assert-True([bool]$condition,[string]$label){
     if(-not $condition){throw ('BACKUP_REGRESSION_FAIL '+$label)}
     $script:tests++
@@ -99,8 +101,43 @@ try{
     Assert-True ([IO.File]::ReadAllText((Join-Path $root 'SHELL_HOST_STATUS.json')).Equals($oldStatusText)) 'rollback returns initial status'
     Assert-True (-not (Test-Path -LiteralPath $shortcut)) 'rollback removes temporary shortcut that did not exist initially'
     Assert-True ((Get-FileHash -LiteralPath (Join-Path $secondBackup 'FreeNetHub.exe') -Algorithm SHA256).Hash -eq $expected) 'second backup remains available'
-    Write-Output ('SHELL_BACKUP_LIFECYCLE_PASS '+$tests+' assertions; '+$preexisting.Count+' prior backups preserved')
+    # The original rollback killed *all* FreeNetHub-named processes. Check it
+    # stops only the test installation's own executable, not another location.
+    $csc=@(
+        (Join-Path $env:WINDIR 'Microsoft.NET\Framework64/v4.0.30319/csc.exe'),
+        (Join-Path $env:WINDIR 'Microsoft.NET/Framework/v4.0.30319/csc.exe')
+    ) | Where-Object {Test-Path -LiteralPath $_} | Select-Object -First 1
+    if(-not $csc){throw 'Expected Windows .NET Framework C# compiler.'}
+    $dummySource=Join-Path $temp 'SleepingHost.cs'
+    [IO.File]::WriteAllText($dummySource,'using System.Threading; class SleepHost { static void Main() { Thread.Sleep(30000); } }',[Text.Encoding]::UTF8)
+    $ownedExe=Join-Path $root 'FreeNetHub.exe'
+    $otherRoot=Join-Path $temp 'Unrelated App Install'
+    New-Item -ItemType Directory -Path $otherRoot |Out-Null
+    $otherExe=Join-Path $otherRoot 'FreeNetHub.exe'
+    & $csc '/nologo' '/target:winexe' ('/out:'+$ownedExe) $dummySource
+    if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $ownedExe)){throw 'Could not build benign sleeping host'}
+    Copy-Item -LiteralPath $ownedExe -Destination $otherExe
+    $ownedProcess=[Diagnostics.Process]::Start($ownedExe)
+    $foreignProcess=[Diagnostics.Process]::Start($otherExe)
+    Start-Sleep -Milliseconds 350
+    $ownedProcess.Refresh();$foreignProcess.Refresh()
+    Assert-True (-not $ownedProcess.HasExited) 'owned test process running'
+    Assert-True (-not $foreignProcess.HasExited) 'unrelated test process running'
+    $paths=@(Get-CimInstance -ClassName Win32_Process -Filter "Name='FreeNetHub.exe'" -ErrorAction Stop | Where-Object {$_.ProcessId -in @($ownedProcess.Id,$foreignProcess.Id)})
+    Assert-True ($paths.Count -eq 2 -and @($paths|Where-Object {-not $_.ExecutablePath}).Count -eq 0) 'both test process executable paths discoverable'
+    Invoke-Isolated $rollback ('-Root "'+$root+'" -Backup "'+$firstBackup+'"')
+    $ownedProcess.Refresh();$foreignProcess.Refresh()
+    Assert-True ($ownedProcess.HasExited) 'rollback stopped own EXE only'
+    Assert-True (-not $foreignProcess.HasExited) 'unrelated EXE still running after rollback'
+    Assert-True ([IO.File]::ReadAllText($ownedExe).Equals($oldExeText)) 'rollback restored own EXE with unrelated EXE running'
+    Write-Output ('SHELL_BACKUP_LIFECYCLE_PASS '+$tests+' assertions; '+$preexisting.Count+' prior backups preserved; unrelated process unaffected')
 } finally {
+    foreach($process in @($ownedProcess,$foreignProcess)){
+        if($null -ne $process){
+            try {if(-not $process.HasExited){$process.Kill();[void]$process.WaitForExit(3000)}}catch{}
+            try {$process.Dispose()}catch{}
+        }
+    }
     if(Test-Path -LiteralPath $temp){
         if(-not $temp.StartsWith([IO.Path]::GetTempPath(),[StringComparison]::OrdinalIgnoreCase)){
             throw 'Unsafe QA temporary cleanup boundary.'

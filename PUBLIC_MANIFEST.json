@@ -2580,8 +2580,8 @@
     },
     {
       "file": "tests/Test-ShellBackupLifecycle.ps1",
-      "bytes": 6899,
-      "sha256": "BD334B8D68CCBC0D9CDF5298ECFC6FF51C75C87C850E1D551C0D685D469DCB21"
+      "bytes": 9483,
+      "sha256": "DA41505B8CBC43F4E94A47DFC0B2015E258ED87DFF9C97B7E310D1CE3B4C239C"
     },
     {
       "file": "tests/Test-ShellLaunchContract.ps1",
@@ -3006,7 +3006,7 @@
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "C4944F5095E901C3A2610D016FE1F7ED17181F5683ACF6F9B6E0A9F32FEB01E6"
+      "sha256": "F5F287085809931B9B4F734BC127238E3658D515AC09FC7D6E62D754C5AE0F37"
     },
     {
       "file": "windows/standalone/README_FA.md",
@@ -3015,8 +3015,8 @@
     },
     {
       "file": "windows/standalone/Rollback-FreeNetHubShell.ps1",
-      "bytes": 1041,
-      "sha256": "B851F60BDD759E068359E51003F41529E6D911321D8B1F896BFFCBDC4182B9E1"
+      "bytes": 2187,
+      "sha256": "98FA5D09BDAAACD512AB6114D7A9A6B98ADC94AA1FE73B685A1624AF7B8BEED0"
     },
     {
       "file": "windows/standalone/RUNTIME_ACCEPTANCE.json",
