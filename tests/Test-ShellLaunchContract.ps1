@@ -16,6 +16,18 @@ try {
     if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $out)){throw 'Contract-test compilation failed.'}
     & $out
     if($LASTEXITCODE -ne 0){throw 'Shell launch-contract selftest failed.'}
+    # Adversarial native junction, contained entirely within disposable test root.
+    # Only ResolveTrustedEntry is invoked; no PowerShell or GUI launched.
+    $app=Join-Path $work 'app'
+    $outside=Join-Path $work 'outside'
+    New-Item -Path $outside -ItemType Directory | Out-Null
+    Set-Content -LiteralPath (Join-Path $outside 'FreeNetHub.ps1') -Value '# outside test fixture only'
+    Remove-Item -LiteralPath $app -Recurse -Force
+    New-Item -Path $app -ItemType Junction -Target $outside | Out-Null
+    if(-not (([IO.File]::GetAttributes($app) -band [IO.FileAttributes]::ReparsePoint) -ne 0)){throw 'Native junction fixture not created.'}
+    & $out --reparse
+    if($LASTEXITCODE -ne 0){throw 'Shell launch reparse-point rejection failed.'}
+    Remove-Item -LiteralPath $app -Force
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

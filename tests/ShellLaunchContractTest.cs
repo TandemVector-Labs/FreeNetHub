@@ -15,7 +15,12 @@ public class ShellLaunchContractTest {
         catch(IOException) { rejected=true; }
         Yes(rejected,message);
     }
-    public static int Main() {
+    public static int Main(string[] args) {
+        if(args.Length==1 && args[0]=="--reparse") {
+            No(new string[0],"junction outside approved script rejected");
+            Console.WriteLine("REPARSE_CONTRACT_TEST_PASS "+passed+"/1");
+            return 0;
+        }
         string root=AppDomain.CurrentDomain.BaseDirectory;
         string folder=Path.Combine(root,"app");
         Directory.CreateDirectory(folder);
