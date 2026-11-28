@@ -315,10 +315,27 @@ internal static class Program
 
     // The installed shell executes only its own known entry point. Caller-supplied
     // arbitrary scripts must not be forwarded to PowerShell by the GUI launcher.
+    // Reject junctions/symlinks at any component of the installed script or
+    // trusted runtime path. Lexical normalization alone cannot detect redirection.
+    // This is a fail-closed path gate, not a replacement for ACL/TOCTOU custody.
+    internal static void RejectReparseComponents(string absoluteFile)
+    {
+        string current=Path.GetFullPath(absoluteFile);
+        while(true) {
+            FileAttributes attrs=File.GetAttributes(current);
+            if((attrs & FileAttributes.ReparsePoint)!=0)
+                throw new UnauthorizedAccessException("Reparse point in approved launch path");
+            string parent=Path.GetDirectoryName(current);
+            if(String.IsNullOrEmpty(parent) || String.Equals(parent,current,StringComparison.OrdinalIgnoreCase))
+                break;
+            current=parent;
+        }
+    }
     internal static string ResolveTrustedEntry(string[] args)
     {
         string expected=Path.GetFullPath(DiscoverScript());
         if(!File.Exists(expected)) throw new FileNotFoundException("Installed entry script missing",expected);
+        RejectReparseComponents(expected);
         if(args!=null && args.Length>0) {
             if(args.Length!=1 || String.IsNullOrWhiteSpace(args[0]))
                 throw new ArgumentException("Expected a single installed-script path");
@@ -349,7 +366,7 @@ internal static class Program
             Path.Combine(pf,"PowerShell","7-preview","pwsh.exe")
         };
         foreach(var candidate in candidates)
-            if(File.Exists(candidate)) return Path.GetFullPath(candidate);
+            if(File.Exists(candidate)) { string selected=Path.GetFullPath(candidate); RejectReparseComponents(selected); return selected; }
         return candidates[0];
     }
 
