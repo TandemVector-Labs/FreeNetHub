@@ -95,6 +95,17 @@ internal sealed class ShellContext : ApplicationContext
     readonly string powershell;
     readonly Icon icon;
     Process child;
+    // Share-read leases prevent ordinary writes/renames after trust validation.
+    // These are defense-in-depth, not signed-content or atomic-handle custody.
+    FileStream scriptLease;
+    FileStream powershellLease;
+
+    void ReleaseLaunchLeases()
+    {
+        if(scriptLease!=null) { scriptLease.Dispose(); scriptLease=null; }
+        if(powershellLease!=null) { powershellLease.Dispose(); powershellLease=null; }
+    }
+
     IntPtr hwnd=IntPtr.Zero;
     bool balloonShown=false;
     int exitCode=0;
@@ -129,12 +140,19 @@ internal sealed class ShellContext : ApplicationContext
 
     void StartChild()
     {
+        FileStream nextScript=null, nextPowershell=null;
         try {
-            // Revalidate on first launch, restart and tray restore; never reuse stale
-            // initial policy acceptance for a later Process.Start.
-            Program.ValidateLaunchTarget(script);
-            Program.ValidateLaunchTarget(powershell);
+            // Open read-only handles BEFORE the final reparse check, then hold them
+            // while the child runs. FileShare.Read denies ordinary write/delete/rename
+            // replacement on these files. It is not signed-source or TOCTOU proof.
+            nextScript=Program.OpenPinnedLaunchFile(script);
+            nextPowershell=Program.OpenPinnedLaunchFile(powershell);
+            ReleaseLaunchLeases();
+            scriptLease=nextScript; nextScript=null;
+            powershellLease=nextPowershell; nextPowershell=null;
         } catch(Exception ex) {
+            if(nextScript!=null) nextScript.Dispose();
+            if(nextPowershell!=null) nextPowershell.Dispose();
             MessageBox.Show("Installed launch target is no longer trusted:\n"+ex.Message,
                 "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
             ExitAll(4);
@@ -150,7 +168,15 @@ internal sealed class ShellContext : ApplicationContext
         psi.Arguments="-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -File \""+script.Replace("\"","\\\"")+"\"";
         psi.WorkingDirectory=Path.GetDirectoryName(script);
         psi.EnvironmentVariables["FREENETHUB_SHELL_HOST"]="1";
-        child=Process.Start(psi);
+        try {
+            child=Process.Start(psi);
+            if(child==null) throw new IOException("Trusted PowerShell launch returned no process");
+        } catch(Exception ex) {
+            MessageBox.Show("Trusted child failed to start:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            ExitAll(5);
+            return;
+        }
         hwnd=IntPtr.Zero; balloonShown=false;
     }
 
@@ -217,8 +243,17 @@ internal sealed class ShellContext : ApplicationContext
 
     void Restart()
     {
-        try { if(child!=null && !child.HasExited) child.Kill(); } catch { }
-        Thread.Sleep(250);
+        try {
+            if(child!=null && !child.HasExited) {
+                child.Kill();
+                if(!child.WaitForExit(5000))
+                    throw new IOException("Previous PowerShell process did not exit");
+            }
+        } catch(Exception ex) {
+            MessageBox.Show("Restart could not safely stop the previous process:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            return;
+        }
         StartChild(); timer.Start();
     }
 
@@ -234,8 +269,8 @@ internal sealed class ShellContext : ApplicationContext
             }
             // The exit menu is a separate PowerShell execution path. Verify its
             // cleanup script, interpreter and output directory before launching.
-            Program.ValidateLaunchTarget(cleanup);
-            Program.ValidateLaunchTarget(powershell);
+            using(FileStream cleanupLease=Program.OpenPinnedLaunchFile(cleanup))
+            using(FileStream cleanupPsLease=Program.OpenPinnedLaunchFile(powershell)) {
             string jobs=Path.Combine(root,"jobs");
             Directory.CreateDirectory(jobs);
             Program.RejectReparseComponents(jobs);
@@ -263,6 +298,7 @@ internal sealed class ShellContext : ApplicationContext
                 return;
             }
             ExitAll(0);
+            }
         } catch(Exception ex) {
             MessageBox.Show("خروج کامل ایمن نشد؛ برنامه باز ماند.\n"+ex.Message,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
         }
@@ -273,6 +309,7 @@ internal sealed class ShellContext : ApplicationContext
         exitCode=code;
         timer.Stop();
         try { if(child!=null && !child.HasExited) child.Kill(); } catch { }
+        ReleaseLaunchLeases();
         tray.Visible=false;
         ExitThread();
     }
@@ -286,7 +323,12 @@ internal sealed class ShellContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if(disposing) { try{timer.Dispose();}catch{} try{tray.Dispose();}catch{} try{icon.Dispose();}catch{} }
+        if(disposing) {
+            try{ReleaseLaunchLeases();}catch{}
+            try{timer.Dispose();}catch{}
+            try{tray.Dispose();}catch{}
+            try{icon.Dispose();}catch{}
+        }
         base.Dispose(disposing);
     }
 }
@@ -352,6 +394,20 @@ internal static class Program
         if(!File.Exists(absoluteFile))
             throw new FileNotFoundException("Installed launch target missing",absoluteFile);
         RejectReparseComponents(absoluteFile);
+    }
+
+    internal static FileStream OpenPinnedLaunchFile(string absoluteFile)
+    {
+        if(!File.Exists(absoluteFile))
+            throw new FileNotFoundException("Trusted launch target missing",absoluteFile);
+        FileStream pinned=new FileStream(absoluteFile,FileMode.Open,FileAccess.Read,FileShare.Read);
+        try {
+            RejectReparseComponents(absoluteFile);
+            return pinned;
+        } catch {
+            pinned.Dispose();
+            throw;
+        }
     }
 
     internal static string ResolveTrustedEntry(string[] args)

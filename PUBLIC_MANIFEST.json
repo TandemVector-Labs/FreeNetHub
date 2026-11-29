@@ -1876,7 +1876,7 @@
     {
       "file": "RELEASE.json",
       "bytes": 44097,
-      "sha256": "F48D88B9525EC37748E815436CEC58572CAE23957D7478F3630394AEB2943E20"
+      "sha256": "7F9173C0355D499DF428BF28C72572A444098C0A894D7681AB3B2F22FCC4292F"
     },
     {
       "file": "SECURITY.md",
@@ -2575,8 +2575,8 @@
     },
     {
       "file": "tests/ShellLaunchContractTest.cs",
-      "bytes": 4886,
-      "sha256": "FD994AE2DC1F2D6E4A5EE99CF575DA22379A711173F3E15FE6AA35E952EFF850"
+      "bytes": 6769,
+      "sha256": "EAD80B9678077C19FB9D4A1D90D28B2911BDE25D34545B5CA9FE6830207DF6E7"
     },
     {
       "file": "tests/Test-ShellBackupLifecycle.ps1",
@@ -2585,8 +2585,8 @@
     },
     {
       "file": "tests/Test-ShellLaunchContract.ps1",
-      "bytes": 2573,
-      "sha256": "09A590B798E5D9F1B694CF1E2126B979CC98DB2840E50313EA8B6621C4371A5D"
+      "bytes": 2681,
+      "sha256": "78A3E62085EAF1410E01187D367057031529F3C2A44FBC48DAF92C261499183B"
     },
     {
       "file": "tests/test_android_ci_hierarchy_wait.py",
@@ -2975,8 +2975,8 @@
     },
     {
       "file": "windows/standalone/FreeNetHub.exe",
-      "bytes": 43008,
-      "sha256": "C67FD4147A667F35CE75CC07FF529BE2351587DA5C6630CF5DE231A16C6A772E"
+      "bytes": 44032,
+      "sha256": "67B68EE19328E0653C5976A2577460FA88BFB9FD57F0625E5C0CFC160B673AEE"
     },
     {
       "file": "windows/standalone/FreeNetHub.ico",
@@ -2990,8 +2990,8 @@
     },
     {
       "file": "windows/standalone/FreeNetHubShell.cs",
-      "bytes": 20286,
-      "sha256": "C0C4C4E283BB98829DAD5A318D4622B0E140457EB3AEDAF55B3DDA74CBEBD582"
+      "bytes": 22578,
+      "sha256": "E6DB0EA8402592F7CDAD6A4C6EB316CE27F9C3EEDEAD103617E6464917BD6363"
     },
     {
       "file": "windows/standalone/FreeNetHubShell.manifest",
@@ -3006,7 +3006,7 @@
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "6FC54C4E510245B484370C58895D79750EFBCFFAB5C92B95723E277DACD248F7"
+      "sha256": "E5A83C95B2911CF07A52E0F8EFFF1D6244EA0963145B0161FF296B2CA5892A06"
     },
     {
       "file": "windows/standalone/README_FA.md",

@@ -16,13 +16,38 @@ public class ShellLaunchContractTest {
         Yes(rejected,message);
     }
     public static int Main(string[] args) {
+        if(args.Length==1 && args[0]=="--pinned-lease") {
+            string appDir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app");
+            string target=Path.Combine(appDir,"FreeNetHub.ps1");
+            using(FileStream lease=Program.OpenPinnedLaunchFile(target)) {
+                bool writeDenied=false;
+                try { File.WriteAllText(target,"# overwrite attempt"); }
+                catch(IOException) { writeDenied=true; }
+                Yes(writeDenied,"pinned source rejects write");
+                bool renameDenied=false;
+                try { File.Move(target,Path.Combine(appDir,"renamed.ps1")); }
+                catch(IOException) { renameDenied=true; }
+                Yes(renameDenied,"pinned source rejects file rename");
+                bool parentRenameDenied=false;
+                try { Directory.Move(appDir,appDir+"-moved"); }
+                catch(IOException) { parentRenameDenied=true; }
+                Yes(parentRenameDenied,"pinned source rejects parent directory rename");
+            }
+            Console.WriteLine("PINNED_LEASE_CONTRACT_PASS "+passed+"/3");
+            return 0;
+        }
         if(args.Length==1 && args[0]=="--reparse") {
             No(new string[0],"junction outside approved script rejected");
             bool refused=false;
             try { Program.ValidateLaunchTarget(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","FreeNetHub.ps1")); }
             catch(UnauthorizedAccessException) { refused=true; }
             Yes(refused,"rechecked launch path rejects redirected junction");
-            Console.WriteLine("REPARSE_CONTRACT_TEST_PASS "+passed+"/2");
+            bool leaseRefused=false;
+            try {
+                using(FileStream pinned=Program.OpenPinnedLaunchFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","FreeNetHub.ps1"))) { }
+            } catch(UnauthorizedAccessException) { leaseRefused=true; }
+            Yes(leaseRefused,"pinned launch file rejects redirected junction");
+            Console.WriteLine("REPARSE_CONTRACT_TEST_PASS "+passed+"/3");
             return 0;
         }
         if(args.Length==1 && args[0]=="--cleanup-reparse") {
@@ -30,7 +55,12 @@ public class ShellLaunchContractTest {
             try { Program.ValidateLaunchTarget(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"cleanup-link","Uninstall-FreeNetHub.ps1")); }
             catch(UnauthorizedAccessException) { refused=true; }
             Yes(refused,"cleanup entrypoint rejects redirected junction");
-            Console.WriteLine("CLEANUP_REPARSE_CONTRACT_PASS "+passed+"/1");
+            bool leaseRefused=false;
+            try {
+                using(FileStream pinned=Program.OpenPinnedLaunchFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"cleanup-link","Uninstall-FreeNetHub.ps1"))) { }
+            } catch(UnauthorizedAccessException) { leaseRefused=true; }
+            Yes(leaseRefused,"pinned cleanup file rejects redirected junction");
+            Console.WriteLine("CLEANUP_REPARSE_CONTRACT_PASS "+passed+"/2");
             return 0;
         }
         if(args.Length==1 && args[0]=="--jobs-reparse") {

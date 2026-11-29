@@ -16,6 +16,8 @@ try {
     if($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath $out)){throw 'Contract-test compilation failed.'}
     & $out
     if($LASTEXITCODE -ne 0){throw 'Shell launch-contract selftest failed.'}
+    & $out --pinned-lease
+    if($LASTEXITCODE -ne 0){throw 'Pinned file-share lifecycle selftest failed.'}
     # Adversarial native junction, contained entirely within disposable test root.
     # Only ResolveTrustedEntry is invoked; no PowerShell or GUI launched.
     $app=Join-Path $work 'app'
