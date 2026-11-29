@@ -28,6 +28,13 @@ try {
     & $out --reparse
     if($LASTEXITCODE -ne 0){throw 'Shell launch reparse-point rejection failed.'}
     Remove-Item -LiteralPath $app -Force
+    Set-Content -LiteralPath (Join-Path $outside 'Uninstall-FreeNetHub.ps1') -Value '# only a non-executed fixture'
+    New-Item -ItemType Junction -Path (Join-Path $work 'cleanup-link') -Target $outside | Out-Null
+    & $out --cleanup-reparse
+    if($LASTEXITCODE -ne 0){throw 'Cleanup reparse rejection failed.'}
+    New-Item -ItemType Junction -Path (Join-Path $work 'jobs-link') -Target $outside | Out-Null
+    & $out --jobs-reparse
+    if($LASTEXITCODE -ne 0){throw 'Cleanup output reparse rejection failed.'}
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

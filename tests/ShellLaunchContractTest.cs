@@ -18,7 +18,27 @@ public class ShellLaunchContractTest {
     public static int Main(string[] args) {
         if(args.Length==1 && args[0]=="--reparse") {
             No(new string[0],"junction outside approved script rejected");
-            Console.WriteLine("REPARSE_CONTRACT_TEST_PASS "+passed+"/1");
+            bool refused=false;
+            try { Program.ValidateLaunchTarget(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","FreeNetHub.ps1")); }
+            catch(UnauthorizedAccessException) { refused=true; }
+            Yes(refused,"rechecked launch path rejects redirected junction");
+            Console.WriteLine("REPARSE_CONTRACT_TEST_PASS "+passed+"/2");
+            return 0;
+        }
+        if(args.Length==1 && args[0]=="--cleanup-reparse") {
+            bool refused=false;
+            try { Program.ValidateLaunchTarget(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"cleanup-link","Uninstall-FreeNetHub.ps1")); }
+            catch(UnauthorizedAccessException) { refused=true; }
+            Yes(refused,"cleanup entrypoint rejects redirected junction");
+            Console.WriteLine("CLEANUP_REPARSE_CONTRACT_PASS "+passed+"/1");
+            return 0;
+        }
+        if(args.Length==1 && args[0]=="--jobs-reparse") {
+            bool refused=false;
+            try { Program.RejectReparseComponents(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"jobs-link")); }
+            catch(UnauthorizedAccessException) { refused=true; }
+            Yes(refused,"cleanup results directory rejects redirected junction");
+            Console.WriteLine("JOBS_REPARSE_CONTRACT_PASS "+passed+"/1");
             return 0;
         }
         string root=AppDomain.CurrentDomain.BaseDirectory;

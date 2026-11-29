@@ -129,6 +129,17 @@ internal sealed class ShellContext : ApplicationContext
 
     void StartChild()
     {
+        try {
+            // Revalidate on first launch, restart and tray restore; never reuse stale
+            // initial policy acceptance for a later Process.Start.
+            Program.ValidateLaunchTarget(script);
+            Program.ValidateLaunchTarget(powershell);
+        } catch(Exception ex) {
+            MessageBox.Show("Installed launch target is no longer trusted:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            ExitAll(4);
+            return;
+        }
         if(!File.Exists(script)) { MessageBox.Show("فایل رابط FreeNet Hub پیدا نشد:\n"+script,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error); ExitAll(2); return; }
         if(!File.Exists(powershell)) { MessageBox.Show("PowerShell 7 پیدا نشد:\n"+powershell,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error); ExitAll(3); return; }
         var psi=new ProcessStartInfo();
@@ -221,8 +232,13 @@ internal sealed class ShellContext : ApplicationContext
                     "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
                 return;
             }
+            // The exit menu is a separate PowerShell execution path. Verify its
+            // cleanup script, interpreter and output directory before launching.
+            Program.ValidateLaunchTarget(cleanup);
+            Program.ValidateLaunchTarget(powershell);
             string jobs=Path.Combine(root,"jobs");
             Directory.CreateDirectory(jobs);
+            Program.RejectReparseComponents(jobs);
             string result=Path.Combine(jobs,"exit-cleanup-"+Guid.NewGuid().ToString("N")+".json");
             var psi=new ProcessStartInfo();
             psi.FileName=powershell;
@@ -331,6 +347,13 @@ internal static class Program
             current=parent;
         }
     }
+    internal static void ValidateLaunchTarget(string absoluteFile)
+    {
+        if(!File.Exists(absoluteFile))
+            throw new FileNotFoundException("Installed launch target missing",absoluteFile);
+        RejectReparseComponents(absoluteFile);
+    }
+
     internal static string ResolveTrustedEntry(string[] args)
     {
         string expected=Path.GetFullPath(DiscoverScript());
