@@ -23,6 +23,9 @@ jobs:
       - name: Reject untrusted Standalone PowerShell launch targets
         shell: pwsh
         run: ./tests/Test-ShellLaunchContract.ps1
+      - name: Read-only installed ACL risk gate on isolated Windows fixtures
+        shell: pwsh
+        run: ./tests/Test-InstalledAclPreflight.ps1 -SelfTest
       - name: Preserve standalone shell backups across repeated installs and rollback
         shell: pwsh
         run: ./tests/Test-ShellBackupLifecycle.ps1
@@ -54,7 +57,7 @@ jobs:
       - name: Parse PowerShell sources
         shell: pwsh
         run: |
-          $files=@('app/FreeNetHub.ps1','Install-Windows.ps1','Setup-WindowsDependencies.ps1','Uninstall-FreeNetHub.ps1','windows/installer/Prepare-Upgrade.ps1','windows/installer/Prepare-SelectiveUpgrade.ps1','tests/test_prepare_upgrade_wait.ps1','tests/test_prepare_selective_upgrade.ps1')
+          $files=@('app/FreeNetHub.ps1','Install-Windows.ps1','Setup-WindowsDependencies.ps1','Uninstall-FreeNetHub.ps1','windows/installer/Prepare-Upgrade.ps1','windows/installer/Prepare-SelectiveUpgrade.ps1','tests/test_prepare_upgrade_wait.ps1','tests/test_prepare_selective_upgrade.ps1','tests/Test-InstalledAclPreflight.ps1')
           $files += Get-ChildItem gateway -Filter *.ps1 -File | ForEach-Object FullName
           foreach($f in $files){
             $t=$null;$e=$null

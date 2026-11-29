@@ -10,8 +10,8 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 40179,
-      "sha256": "F73A029A60B05ECA5DFBA97DDC363D7366D56200F4F5403FD4C64D8A7B996A81"
+      "bytes": 40377,
+      "sha256": "347FEEEF63C91414D4966CFC5A3B60CA9504CA94A47A5273D1EEFC68484A43B4"
     },
     {
       "file": ".github/workflows/r54-isolated-acceptance.yml",
@@ -2577,6 +2577,11 @@
       "file": "tests/ShellLaunchContractTest.cs",
       "bytes": 7418,
       "sha256": "38F855421A0F1C40FD2F3FF9DBAED10D77FDBB86260D067D2CA7DDE41EDF1895"
+    },
+    {
+      "file": "tests/Test-InstalledAclPreflight.ps1",
+      "bytes": 9235,
+      "sha256": "B41E8E74EF6F139B47CFEE126E95659C3D7FBA3C81724BAFC60A7402508AA2F6"
     },
     {
       "file": "tests/Test-ShellBackupLifecycle.ps1",
