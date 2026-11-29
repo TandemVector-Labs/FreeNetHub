@@ -93,7 +93,7 @@ jobs:
           message = "QA_FULL_CODEQL_SUMMARY=" + json.dumps(summary, ensure_ascii=False, sort_keys=True)
           print(message)
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
-              out.write("## Full-source CodeQL audit ظ¤ " + summary["language"] + "\n\n")
+              out.write("## Full-source CodeQL audit — " + summary["language"] + "\n\n")
               out.write("Base PR candidate: `988915664d54bc13ff8918b0df152f200b131733`. ")
               out.write("These are full-branch security results, not the incremental PR report. ")
               out.write("No SARIF was uploaded to code scanning.\n\n")
