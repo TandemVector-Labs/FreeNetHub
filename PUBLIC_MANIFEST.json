@@ -1876,7 +1876,7 @@
     {
       "file": "RELEASE.json",
       "bytes": 44097,
-      "sha256": "7F9173C0355D499DF428BF28C72572A444098C0A894D7681AB3B2F22FCC4292F"
+      "sha256": "D2A65BD363CF47E91E6111601E6DDE75A74D873080E10AD018E1D380DE05B53E"
     },
     {
       "file": "SECURITY.md",
@@ -2575,8 +2575,8 @@
     },
     {
       "file": "tests/ShellLaunchContractTest.cs",
-      "bytes": 6769,
-      "sha256": "EAD80B9678077C19FB9D4A1D90D28B2911BDE25D34545B5CA9FE6830207DF6E7"
+      "bytes": 7418,
+      "sha256": "38F855421A0F1C40FD2F3FF9DBAED10D77FDBB86260D067D2CA7DDE41EDF1895"
     },
     {
       "file": "tests/Test-ShellBackupLifecycle.ps1",
@@ -2585,8 +2585,8 @@
     },
     {
       "file": "tests/Test-ShellLaunchContract.ps1",
-      "bytes": 2681,
-      "sha256": "78A3E62085EAF1410E01187D367057031529F3C2A44FBC48DAF92C261499183B"
+      "bytes": 3191,
+      "sha256": "A6CE8AED492874D2C1B3B090CE20DB292CFC021DE0238D8C8E005E993C1D55DA"
     },
     {
       "file": "tests/test_android_ci_hierarchy_wait.py",
@@ -2975,8 +2975,8 @@
     },
     {
       "file": "windows/standalone/FreeNetHub.exe",
-      "bytes": 44032,
-      "sha256": "67B68EE19328E0653C5976A2577460FA88BFB9FD57F0625E5C0CFC160B673AEE"
+      "bytes": 44544,
+      "sha256": "42244D06954DBC8B4D22FD98C020AE8A36BA7A429CF98287915CDDEA79D390D3"
     },
     {
       "file": "windows/standalone/FreeNetHub.ico",
@@ -2990,8 +2990,8 @@
     },
     {
       "file": "windows/standalone/FreeNetHubShell.cs",
-      "bytes": 22578,
-      "sha256": "E6DB0EA8402592F7CDAD6A4C6EB316CE27F9C3EEDEAD103617E6464917BD6363"
+      "bytes": 23750,
+      "sha256": "68D667CC59BE55B97549C2616C839A50A3EA1CC74B7DE05C02EEF4906A775023"
     },
     {
       "file": "windows/standalone/FreeNetHubShell.manifest",
@@ -3006,7 +3006,7 @@
     {
       "file": "windows/standalone/MANIFEST.json",
       "bytes": 2871,
-      "sha256": "E5A83C95B2911CF07A52E0F8EFFF1D6244EA0963145B0161FF296B2CA5892A06"
+      "sha256": "0D62D7C2583E666E1A19386C04BECCABE7A5F5C729F8B91FD1FCD74847DC20E0"
     },
     {
       "file": "windows/standalone/README_FA.md",

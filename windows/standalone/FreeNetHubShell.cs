@@ -20,6 +20,24 @@ internal static class Native
     public const int WM_SETICON=0x0080, ICON_SMALL=0, ICON_BIG=1;
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+    // BY_HANDLE_FILE_INFORMATION has 13 DWORDs. Inspect the exact opened
+    // file identity, not just the pathname attributes: NTFS hard links do not
+    // carry FileAttributes.ReparsePoint.
+    [StructLayout(LayoutKind.Sequential,Pack=4)]
+    internal struct ByHandleFileInfo {
+        public uint Attributes;
+        public uint CreationLow, CreationHigh;
+        public uint AccessLow, AccessHigh;
+        public uint WriteLow, WriteHigh;
+        public uint VolumeSerial;
+        public uint SizeHigh, SizeLow;
+        public uint NumberOfLinks;
+        public uint IndexHigh, IndexLow;
+    }
+    [DllImport("kernel32.dll",SetLastError=true,ExactSpelling=true)]
+    internal static extern bool GetFileInformationByHandle(
+        Microsoft.Win32.SafeHandles.SafeFileHandle file,out ByHandleFileInfo info);
+
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
@@ -402,6 +420,11 @@ internal static class Program
             throw new FileNotFoundException("Trusted launch target missing",absoluteFile);
         FileStream pinned=new FileStream(absoluteFile,FileMode.Open,FileAccess.Read,FileShare.Read);
         try {
+            Native.ByHandleFileInfo info;
+            if(!Native.GetFileInformationByHandle(pinned.SafeFileHandle,out info))
+                throw new IOException("Unable to establish opened launch file identity.");
+            if(info.NumberOfLinks!=1)
+                throw new UnauthorizedAccessException("Trusted launch file has multiple hard links.");
             RejectReparseComponents(absoluteFile);
             return pinned;
         } catch {

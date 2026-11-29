@@ -16,6 +16,17 @@ public class ShellLaunchContractTest {
         Yes(rejected,message);
     }
     public static int Main(string[] args) {
+        if(args.Length==1 && args[0]=="--hardlink") {
+            string alias=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app","FreeNetHub.ps1");
+            Yes((File.GetAttributes(alias)&FileAttributes.ReparsePoint)==0,
+                "hardlink fixture has no ReparsePoint attribute");
+            bool rejected=false;
+            try { using(FileStream opened=Program.OpenPinnedLaunchFile(alias)) { } }
+            catch(UnauthorizedAccessException) { rejected=true; }
+            Yes(rejected,"hardlink alias rejected fail closed");
+            Console.WriteLine("HARDLINK_CONTRACT_PASS "+passed+"/2");
+            return 0;
+        }
         if(args.Length==1 && args[0]=="--pinned-lease") {
             string appDir=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"app");
             string target=Path.Combine(appDir,"FreeNetHub.ps1");

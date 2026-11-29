@@ -18,6 +18,14 @@ try {
     if($LASTEXITCODE -ne 0){throw 'Shell launch-contract selftest failed.'}
     & $out --pinned-lease
     if($LASTEXITCODE -ne 0){throw 'Pinned file-share lifecycle selftest failed.'}
+    # A same-volume NTFS hardlink is not a reparse point; reject a benign outside alias.
+    $hardOutside=Join-Path $work 'benign-outside-source.ps1'
+    Set-Content -LiteralPath $hardOutside -Value '# inert unexecuted hardlink fixture'
+    $hardAlias=Join-Path $work 'app\FreeNetHub.ps1'
+    Remove-Item -LiteralPath $hardAlias -Force
+    New-Item -Path $hardAlias -ItemType HardLink -Target $hardOutside | Out-Null
+    & $out --hardlink
+    if($LASTEXITCODE -ne 0){throw 'Hardlink alias regression failed.'}
     # Adversarial native junction, contained entirely within disposable test root.
     # Only ResolveTrustedEntry is invoked; no PowerShell or GUI launched.
     $app=Join-Path $work 'app'
