@@ -20,6 +20,24 @@ internal static class Native
     public const int WM_SETICON=0x0080, ICON_SMALL=0, ICON_BIG=1;
     public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+    // BY_HANDLE_FILE_INFORMATION has 13 DWORDs. Inspect the exact opened
+    // file identity, not just the pathname attributes: NTFS hard links do not
+    // carry FileAttributes.ReparsePoint.
+    [StructLayout(LayoutKind.Sequential,Pack=4)]
+    internal struct ByHandleFileInfo {
+        public uint Attributes;
+        public uint CreationLow, CreationHigh;
+        public uint AccessLow, AccessHigh;
+        public uint WriteLow, WriteHigh;
+        public uint VolumeSerial;
+        public uint SizeHigh, SizeLow;
+        public uint NumberOfLinks;
+        public uint IndexHigh, IndexLow;
+    }
+    [DllImport("kernel32.dll",SetLastError=true,ExactSpelling=true)]
+    internal static extern bool GetFileInformationByHandle(
+        Microsoft.Win32.SafeHandles.SafeFileHandle file,out ByHandleFileInfo info);
+
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] public static extern bool BringWindowToTop(IntPtr hWnd);
@@ -31,6 +49,28 @@ internal static class Native
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
     [DllImport("user32.dll", CharSet=CharSet.Auto)] public static extern IntPtr SendMessage(IntPtr hWnd,int msg,IntPtr wParam,IntPtr lParam);
     [DllImport("shell32.dll", SetLastError=true)] public static extern int SetCurrentProcessExplicitAppUserModelID([MarshalAs(UnmanagedType.LPWStr)] string AppID);
+
+    [DllImport("shell32.dll", ExactSpelling=true)]
+    static extern int SHGetKnownFolderPath(ref Guid folderId,uint flags,IntPtr token,out IntPtr pszPath);
+
+    // Windows supports relocated Program Files roots. Resolve its fixed known folder
+    // through Shell32 instead of trusting mutable process environment or PATH.
+    internal static string GetMachineProgramFiles()
+    {
+        Guid folderId=new Guid("905e63b6-c1bf-494e-b29c-65b732d3d21a"); // FOLDERID_ProgramFiles
+        IntPtr ptr=IntPtr.Zero;
+        int hr=SHGetKnownFolderPath(ref folderId,0,IntPtr.Zero,out ptr);
+        try {
+            if(hr<0) Marshal.ThrowExceptionForHR(hr);
+            string path=Marshal.PtrToStringUni(ptr);
+            if(String.IsNullOrWhiteSpace(path))
+                throw new InvalidOperationException("Windows Program Files known folder unavailable.");
+            return path;
+        } finally {
+            if(ptr!=IntPtr.Zero) Marshal.FreeCoTaskMem(ptr);
+        }
+    }
+
 
     [StructLayout(LayoutKind.Sequential, Pack=4)] public struct PROPERTYKEY { public Guid fmtid; public uint pid; public PROPERTYKEY(Guid f,uint p){fmtid=f;pid=p;} }
     [StructLayout(LayoutKind.Explicit)] public struct PROPVARIANT { [FieldOffset(0)] public ushort vt; [FieldOffset(8)] public IntPtr pointerValue; }
@@ -73,6 +113,17 @@ internal sealed class ShellContext : ApplicationContext
     readonly string powershell;
     readonly Icon icon;
     Process child;
+    // Share-read leases prevent ordinary writes/renames after trust validation.
+    // These are defense-in-depth, not signed-content or atomic-handle custody.
+    FileStream scriptLease;
+    FileStream powershellLease;
+
+    void ReleaseLaunchLeases()
+    {
+        if(scriptLease!=null) { scriptLease.Dispose(); scriptLease=null; }
+        if(powershellLease!=null) { powershellLease.Dispose(); powershellLease=null; }
+    }
+
     IntPtr hwnd=IntPtr.Zero;
     bool balloonShown=false;
     int exitCode=0;
@@ -107,6 +158,24 @@ internal sealed class ShellContext : ApplicationContext
 
     void StartChild()
     {
+        FileStream nextScript=null, nextPowershell=null;
+        try {
+            // Open read-only handles BEFORE the final reparse check, then hold them
+            // while the child runs. FileShare.Read denies ordinary write/delete/rename
+            // replacement on these files. It is not signed-source or TOCTOU proof.
+            nextScript=Program.OpenPinnedLaunchFile(script);
+            nextPowershell=Program.OpenPinnedLaunchFile(powershell);
+            ReleaseLaunchLeases();
+            scriptLease=nextScript; nextScript=null;
+            powershellLease=nextPowershell; nextPowershell=null;
+        } catch(Exception ex) {
+            if(nextScript!=null) nextScript.Dispose();
+            if(nextPowershell!=null) nextPowershell.Dispose();
+            MessageBox.Show("Installed launch target is no longer trusted:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            ExitAll(4);
+            return;
+        }
         if(!File.Exists(script)) { MessageBox.Show("فایل رابط FreeNet Hub پیدا نشد:\n"+script,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error); ExitAll(2); return; }
         if(!File.Exists(powershell)) { MessageBox.Show("PowerShell 7 پیدا نشد:\n"+powershell,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error); ExitAll(3); return; }
         var psi=new ProcessStartInfo();
@@ -117,7 +186,15 @@ internal sealed class ShellContext : ApplicationContext
         psi.Arguments="-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -STA -File \""+script.Replace("\"","\\\"")+"\"";
         psi.WorkingDirectory=Path.GetDirectoryName(script);
         psi.EnvironmentVariables["FREENETHUB_SHELL_HOST"]="1";
-        child=Process.Start(psi);
+        try {
+            child=Process.Start(psi);
+            if(child==null) throw new IOException("Trusted PowerShell launch returned no process");
+        } catch(Exception ex) {
+            MessageBox.Show("Trusted child failed to start:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            ExitAll(5);
+            return;
+        }
         hwnd=IntPtr.Zero; balloonShown=false;
     }
 
@@ -184,8 +261,17 @@ internal sealed class ShellContext : ApplicationContext
 
     void Restart()
     {
-        try { if(child!=null && !child.HasExited) child.Kill(); } catch { }
-        Thread.Sleep(250);
+        try {
+            if(child!=null && !child.HasExited) {
+                child.Kill();
+                if(!child.WaitForExit(5000))
+                    throw new IOException("Previous PowerShell process did not exit");
+            }
+        } catch(Exception ex) {
+            MessageBox.Show("Restart could not safely stop the previous process:\n"+ex.Message,
+                "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+            return;
+        }
         StartChild(); timer.Start();
     }
 
@@ -199,8 +285,13 @@ internal sealed class ShellContext : ApplicationContext
                     "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
                 return;
             }
+            // The exit menu is a separate PowerShell execution path. Verify its
+            // cleanup script, interpreter and output directory before launching.
+            using(FileStream cleanupLease=Program.OpenPinnedLaunchFile(cleanup))
+            using(FileStream cleanupPsLease=Program.OpenPinnedLaunchFile(powershell)) {
             string jobs=Path.Combine(root,"jobs");
             Directory.CreateDirectory(jobs);
+            Program.RejectReparseComponents(jobs);
             string result=Path.Combine(jobs,"exit-cleanup-"+Guid.NewGuid().ToString("N")+".json");
             var psi=new ProcessStartInfo();
             psi.FileName=powershell;
@@ -225,6 +316,7 @@ internal sealed class ShellContext : ApplicationContext
                 return;
             }
             ExitAll(0);
+            }
         } catch(Exception ex) {
             MessageBox.Show("خروج کامل ایمن نشد؛ برنامه باز ماند.\n"+ex.Message,"FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
         }
@@ -235,6 +327,7 @@ internal sealed class ShellContext : ApplicationContext
         exitCode=code;
         timer.Stop();
         try { if(child!=null && !child.HasExited) child.Kill(); } catch { }
+        ReleaseLaunchLeases();
         tray.Visible=false;
         ExitThread();
     }
@@ -248,7 +341,12 @@ internal sealed class ShellContext : ApplicationContext
 
     protected override void Dispose(bool disposing)
     {
-        if(disposing) { try{timer.Dispose();}catch{} try{tray.Dispose();}catch{} try{icon.Dispose();}catch{} }
+        if(disposing) {
+            try{ReleaseLaunchLeases();}catch{}
+            try{timer.Dispose();}catch{}
+            try{tray.Dispose();}catch{}
+            try{icon.Dispose();}catch{}
+        }
         base.Dispose(disposing);
     }
 }
@@ -271,31 +369,106 @@ internal static class Program
                 try { Native.SetCurrentProcessExplicitAppUserModelID("FreeNetHub.Desktop"); } catch { }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                string script=args.Length>0 ? args[0] : DiscoverScript();
-                string ps=DiscoverPowerShell();
+                string script;
+                try { script=ResolveTrustedEntry(args); }
+                catch(Exception ex) {
+                    MessageBox.Show("FreeNet Hub entry is not an approved installed script:\n"+ex.Message,
+                        "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+                    return;
+                }
+                string ps;
+                try { ps=DiscoverPowerShell(); }
+                catch(Exception ex) {
+                    MessageBox.Show("Trusted machine PowerShell 7 path unavailable:\n"+ex.Message,
+                        "FreeNet Hub",MessageBoxButtons.OK,MessageBoxIcon.Error);
+                    return;
+                }
                 if(!ValidateDependencies(script,ps)) return;
                 Application.Run(new ShellContext(script,ps,activation));
             }
         }
     }
 
+    // The installed shell executes only its own known entry point. Caller-supplied
+    // arbitrary scripts must not be forwarded to PowerShell by the GUI launcher.
+    // Reject junctions/symlinks at any component of the installed script or
+    // trusted runtime path. Lexical normalization alone cannot detect redirection.
+    // This is a fail-closed path gate, not a replacement for ACL/TOCTOU custody.
+    internal static void RejectReparseComponents(string absoluteFile)
+    {
+        string current=Path.GetFullPath(absoluteFile);
+        while(true) {
+            FileAttributes attrs=File.GetAttributes(current);
+            if((attrs & FileAttributes.ReparsePoint)!=0)
+                throw new UnauthorizedAccessException("Reparse point in approved launch path");
+            string parent=Path.GetDirectoryName(current);
+            if(String.IsNullOrEmpty(parent) || String.Equals(parent,current,StringComparison.OrdinalIgnoreCase))
+                break;
+            current=parent;
+        }
+    }
+    internal static void ValidateLaunchTarget(string absoluteFile)
+    {
+        if(!File.Exists(absoluteFile))
+            throw new FileNotFoundException("Installed launch target missing",absoluteFile);
+        RejectReparseComponents(absoluteFile);
+    }
+
+    internal static FileStream OpenPinnedLaunchFile(string absoluteFile)
+    {
+        if(!File.Exists(absoluteFile))
+            throw new FileNotFoundException("Trusted launch target missing",absoluteFile);
+        FileStream pinned=new FileStream(absoluteFile,FileMode.Open,FileAccess.Read,FileShare.Read);
+        try {
+            Native.ByHandleFileInfo info;
+            if(!Native.GetFileInformationByHandle(pinned.SafeFileHandle,out info))
+                throw new IOException("Unable to establish opened launch file identity.");
+            if(info.NumberOfLinks!=1)
+                throw new UnauthorizedAccessException("Trusted launch file has multiple hard links.");
+            RejectReparseComponents(absoluteFile);
+            return pinned;
+        } catch {
+            pinned.Dispose();
+            throw;
+        }
+    }
+
+    internal static string ResolveTrustedEntry(string[] args)
+    {
+        string expected=Path.GetFullPath(DiscoverScript());
+        if(!File.Exists(expected)) throw new FileNotFoundException("Installed entry script missing",expected);
+        RejectReparseComponents(expected);
+        if(args!=null && args.Length>0) {
+            if(args.Length!=1 || String.IsNullOrWhiteSpace(args[0]))
+                throw new ArgumentException("Expected a single installed-script path");
+            string supplied=Path.GetFullPath(args[0]);
+            if(!String.Equals(supplied,expected,StringComparison.OrdinalIgnoreCase))
+                throw new UnauthorizedAccessException("Shell entry outside approved installed script");
+        }
+        return expected;
+    }
+
+    // Do not select an executable from user-controlled PATH or arbitrary WindowsApps
+    // entries. The approved installer checks the same protected installation roots.
+    // Resolve the Windows fixed known folder, not a user-supplied environment variable.
+    // Fail closed when Windows cannot resolve its machine-wide Program Files path.
     static string DiscoverPowerShell()
     {
+        string pf=Native.GetMachineProgramFiles();
+        // Fail closed on missing, relative, UNC, expanded-environment or quote-bearing paths.
+        if(String.IsNullOrWhiteSpace(pf) || pf.Length<3
+            || !Char.IsLetter(pf[0]) || pf[1]!=':'
+            || (pf[2]!='\\' && pf[2]!='/')
+            || pf.IndexOf('"')>=0 || pf.IndexOf('%')>=0
+            || pf.IndexOf('\r')>=0 || pf.IndexOf('\n')>=0)
+            throw new InvalidOperationException("Machine Program Files path is invalid.");
+        pf=Path.GetFullPath(pf);
         string[] candidates=new string[] {
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"PowerShell","7","pwsh.exe"),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"PowerShell","7-preview","pwsh.exe")
+            Path.Combine(pf,"PowerShell","7","pwsh.exe"),
+            Path.Combine(pf,"PowerShell","7-preview","pwsh.exe")
         };
-        foreach(var p in candidates) if(File.Exists(p)) return p;
-        string path=Environment.GetEnvironmentVariable("PATH") ?? "";
-        foreach(var dir in path.Split(';')) { try { var p=Path.Combine(dir.Trim(),"pwsh.exe"); if(File.Exists(p)) return p; } catch{} }
-        try {
-            var wa=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"WindowsApps");
-            if(Directory.Exists(wa)) {
-                var dirs=Directory.GetDirectories(wa,"Microsoft.PowerShell_*");
-                Array.Sort(dirs,StringComparer.OrdinalIgnoreCase); Array.Reverse(dirs);
-                foreach(var d in dirs) { var p=Path.Combine(d,"pwsh.exe"); if(File.Exists(p)) return p; }
-            }
-        } catch { }
+        foreach(var candidate in candidates)
+            if(File.Exists(candidate)) { string selected=Path.GetFullPath(candidate); RejectReparseComponents(selected); return selected; }
         return candidates[0];
     }
 
