@@ -7,6 +7,8 @@
 
 **Official GitHub Latest release (verified 17 October 2026):** [Free Net Hub 4.3.9 R53](https://github.com/GOD13emad/FreeNetHub/releases/tag/v4.3.9-r53-windows-stable)
 
+The [canonical upstream README](https://github.com/GOD13emad/FreeNetHub#readme) lists published assets and current verification limits. These scoped checks do **not** establish whole-system VPN or DNS-leak protection.
+
 Use the exact asset names and SHA-256 values below for **public stable** installations. Newer `main` source code, pre-release builds and owner-only field candidates are **not** automatically public stable installers. [راهنمای نصب فارسی](README_FA.md).
 
 ## Windows R53 — Public Stable Installer
