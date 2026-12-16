@@ -1250,7 +1250,15 @@ def bridge_lines(text,transport):
  if len(lines)>16:raise ValueError('TOO_MANY_BRIDGES')
  return lines
 
+def trusted_engine_mode(raw):
+ # Return canonical code-owned allowlist entry, not caller path or argv.
+ if type(raw) is not str:raise ValueError('UNSUPPORTED_ENGINE_MODE')
+ for allowed in PORTS:
+  if raw==allowed:return allowed
+ raise ValueError('UNSUPPORTED_ENGINE_MODE')
+
 def service_config(mode,scan=False):
+ mode=trusted_engine_mode(mode)
  d=deps();data=ROOT/'data'/mode;data.mkdir(parents=True,exist_ok=True)
  if mode=='NODE':
   exe=singbox_path()
@@ -1295,6 +1303,7 @@ def service_config(mode,scan=False):
  return args,data
 
 def start(mode,scan=False):
+ mode=trusted_engine_mode(mode)
  existing=owned(mode)
  if existing:return existing
  if port_open(PORTS[mode]):
