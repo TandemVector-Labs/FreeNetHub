@@ -19,6 +19,8 @@ jobs:
       - name: Reject untrusted Standalone PowerShell launch targets
         shell: pwsh
         run: ./tests/Test-ShellLaunchContract.ps1
+      - name: Native Windows installed parity folder identity rejects environment poisoning
+        run: python tests/test_windows_known_folders.py
       - name: Verify frozen organization release and SHA-pinned unreleased security source
         run: python tests/verify_public_tree.py
       - name: Scan public tree for private/runtime material

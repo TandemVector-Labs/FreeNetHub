@@ -1,6 +1,7 @@
-import json, hashlib, os, pathlib
+import json, hashlib, pathlib
+from windows_known_folders import local_app_data
 S = pathlib.Path(__file__).resolve().parent.parent
-I = pathlib.Path(os.environ["LOCALAPPDATA"]) / "Programs" / "FreeNetHub"
+I = local_app_data() / "Programs" / "FreeNetHub"
 def h(p): return hashlib.sha256(p.read_bytes()).hexdigest().upper()
 am = json.loads((S/"app/manifest.json").read_text(encoding="utf-8"))
 gm = json.loads((S/"gateway/manifest.json").read_text(encoding="utf-8"))

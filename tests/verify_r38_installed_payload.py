@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-import hashlib,json,pathlib,os,sys
+from windows_known_folders import local_app_data
+import hashlib,json,pathlib,sys
 R=pathlib.Path(__file__).resolve().parent.parent
-I=pathlib.Path(os.environ["LOCALAPPDATA"])/"Programs"/"FreeNetHub"
+I=local_app_data() / "Programs" / "FreeNetHub"
 def h(p): return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest().upper()
 out={"status":"PASS","errors":[]}
 try:
