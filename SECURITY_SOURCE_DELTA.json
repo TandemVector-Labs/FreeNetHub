@@ -5,18 +5,18 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 35999,
-      "sha256": "377397AD57CCC93417950AC0C83743F713EE56D3B15F189AD3C6DA10C687B31B"
+      "bytes": 36127,
+      "sha256": "C80961DA5B8A1C6DC5F5D6DBA7CF3C5ABF8035D7820D8ADF0E7FCA372554DF12"
     },
     {
       "file": "app/FreeNetHub.ps1",
-      "bytes": 107041,
-      "sha256": "BBBCAC3050C3A8A657E19C6DDA9C78E4A4CAD642DD2F2B4FDE6680F4980A6DE3"
+      "bytes": 108057,
+      "sha256": "304AA011D564B26082F37C552AD79D0AA1EE50E38B53B769F20CD8178EFB3E65"
     },
     {
       "file": "app/engine.py",
-      "bytes": 118023,
-      "sha256": "18191069F084B0C1ADE6A00BD0997051548CA3D3AE9C45A0F8B44D35CEB2D3B7"
+      "bytes": 119545,
+      "sha256": "2F60A222C67E173291AEA303511FC12000A8E570B3BCB32C7137B89FFE1F2E42"
     },
     {
       "file": "crossplatform/linux/freenet_hub_linux.py",
@@ -75,8 +75,13 @@
     },
     {
       "file": "tests/test_engine.py",
-      "bytes": 78655,
-      "sha256": "9521DAD2C90220BAADA24EC4EE74E4A62E8AFA07C8D14E31F6EAC794955CDBAA"
+      "bytes": 78675,
+      "sha256": "41E4DE554AB8F5F1389E6C67767881A98BB9A04F6F4F894D0948AAC66CB64E63"
+    },
+    {
+      "file": "tests/test_job_payload_trust.py",
+      "bytes": 5446,
+      "sha256": "0F33E1F438604F7CF67D88CC919256D072899D7B9F4E56E80B41E2CB6E514C87"
     },
     {
       "file": "tests/test_r21_historical_paths.py",
