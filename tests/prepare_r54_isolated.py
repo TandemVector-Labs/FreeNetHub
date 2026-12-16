@@ -6,6 +6,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from r54_fixed_stage import trusted_stage
 
 EXPECTED = "e4112be36d6cce97863c59a5dbe6a5d0bcdf5786"
 BASE_HELPER_SHA = "39f01a2cbcef9e15ae0d2b279a1965f8ec82f53d7c33527565417aa9e9274614"
@@ -15,8 +16,7 @@ REVISION = "4.3.10-r54-update-cache-retention"
 
 
 def main(root: Path) -> None:
-    root = root.resolve(strict=True)
-    assert root.name.startswith("fnh-r54-") or root.name == "FNH_R54_ISOLATED", "ISOLATION_ROOT_REQUIRED"
+    root = trusted_stage(root)
     def git(*args):
         return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
                               text=True, check=True).stdout.strip()
