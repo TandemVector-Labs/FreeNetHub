@@ -30,10 +30,10 @@ with tempfile.TemporaryDirectory(prefix="fnh-guard-") as td:
     guard=d/"warp_guard.py"
     shutil.copyfile(root/"warp_guard.py",guard)
     token="a"*32
-    keep=d/("warp_keep_"+token+".ok")
-    log=d/("warp_guard_"+token+".log")
+    keep=d/"warp_keep.ok"
+    log=d/"warp_guard.log"
     session=d/"session.json"
-    keep.write_text("confirmed\n",encoding="utf-8")
+    keep.write_text(token+"\n",encoding="utf-8")
     session.write_text(json.dumps({"mode":"WARP_TRIAL","detail":{"guard_token":token}}),encoding="utf-8")
     subprocess.run([sys.executable,str(guard),token,"0",str(keep),str(log)],check=True,timeout=10)
     guard_mode=stat.S_IMODE(log.stat().st_mode)
@@ -50,14 +50,24 @@ with tempfile.TemporaryDirectory(prefix="fnh-guard-") as td:
     assert bad_token.returncode!=0 and "WARP_GUARD_TRIAL_IDENTITY_INVALID" in bad_token.stderr
 
     symlink_token="b"*32
-    symlink_keep=d/("warp_keep_"+symlink_token+".ok")
-    symlink_log=d/("warp_guard_"+symlink_token+".log")
-    symlink_keep.write_text("confirmed\n",encoding="utf-8")
-    symlink_log.symlink_to(foreign)
-    bad_link=subprocess.run([sys.executable,str(guard),symlink_token,"0",str(symlink_keep),str(symlink_log)],
+    log.unlink()
+    keep.write_text(symlink_token+"\n",encoding="utf-8")
+    log.symlink_to(foreign)
+    link_run=subprocess.run([sys.executable,str(guard),symlink_token,"0",str(keep),str(log)],
                             capture_output=True,text=True,timeout=10)
-    assert bad_link.returncode!=0 and foreign.read_bytes()==b"FOREIGN_CONTENT_UNTOUCHED"
-    assert symlink_keep.exists()
+    assert link_run.returncode==0 and foreign.read_bytes()==b"FOREIGN_CONTENT_UNTOUCHED"
+    assert log.is_file() and not log.is_symlink() and not keep.exists()
+    assert log.read_text(encoding="utf-8")=="KEEP "+symlink_token+"\n"
+
+    keep_symlink_token="c"*32
+    other=d/"FOREIGN_KEEP_TARGET"
+    other.write_text(keep_symlink_token+"\n",encoding="utf-8")
+    keep.symlink_to(other)
+    ignored=subprocess.run([sys.executable,str(guard),keep_symlink_token,"0",str(keep),str(log)],
+                           capture_output=True,text=True,timeout=10)
+    assert ignored.returncode==0 and keep.is_symlink()
+    assert other.read_text(encoding="utf-8")==keep_symlink_token+"\n"
+    assert log.read_text(encoding="utf-8")=="STALE_NO_ACTION "+keep_symlink_token+"\n"
     guard_security_ok=True
 
 out={
