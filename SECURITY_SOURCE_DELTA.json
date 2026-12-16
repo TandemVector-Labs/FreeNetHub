@@ -45,8 +45,8 @@
     },
     {
       "file": "tests/build_r21_metadata.py",
-      "bytes": 10590,
-      "sha256": "4B15EA9EFA80D798711C0C2B594D7C86DE1377251DD763556B6E5C0FC0CD2A7C"
+      "bytes": 10522,
+      "sha256": "207BFC1DF85409F17C12589DC4D85AC0D7775050069575A928DAB9E8A159BB25"
     },
     {
       "file": "tests/chat4_r37_installed_parity.py",
