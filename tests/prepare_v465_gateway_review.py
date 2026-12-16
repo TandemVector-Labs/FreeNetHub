@@ -8,6 +8,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from r54_fixed_stage import trusted_stage
 
 SOURCE_GATEWAY_SHA = "440BFCE884F1B21E2ADA55EE3727786C2504EF500AF0530D1BE36C186EFEDBB5"
 BASE_SHA = "e4112be36d6cce97863c59a5dbe6a5d0bcdf5786"
@@ -20,9 +21,7 @@ def sha(path):
 
 def main(stage: Path) -> None:
     source = Path(__file__).resolve().parents[1]
-    stage = stage.resolve(strict=True)
-    if not stage.name.startswith("fnh-r54-v465-"):
-        raise RuntimeError("V465_DISPOSABLE_STAGE_NAME_REQUIRED")
+    stage = trusted_stage(stage, gateway_review=True)
     if subprocess.check_output(["git", "-C", str(stage), "rev-parse", "HEAD"], text=True).strip() != BASE_SHA:
         raise RuntimeError("BASE_SHA_NOT_PINNED")
     manifest = source / "gateway/manifest.json"
