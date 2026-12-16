@@ -73,6 +73,13 @@ class JobFileSourceTests(unittest.TestCase):
             E.trusted_ui_payload_file("NodeImport",str(leaf))
         self.assertEqual(outside.read_bytes(),b"FOREIGN_USER_DATA")
 
+    def test_file_dialog_stages_user_source_without_deleting_it(self):
+        ui=(ROOT/"app"/"FreeNetHub.ps1").read_text(encoding="utf-8-sig")
+        self.assertNotIn("Start-Work 'NodeImport' 'AUTO' $d.FileName",ui)
+        self.assertNotIn("Start-Work 'Import' ([string]$sender.Tag) $d.FileName",ui)
+        self.assertGreaterEqual(ui.count("[IO.File]::Copy($source.FullName,$p,$false)"),2)
+        self.assertGreaterEqual(ui.count("JOB_SPOOL_NOT_TRUSTED"),2)
+
     def test_fixed_settings_request_only(self):
         exact=self.root/"jobs"/"settings-request.json"
         self.assertEqual(E.trusted_ui_payload_file("Settings",str(exact)),exact)
