@@ -16,6 +16,7 @@ for host in HOSTS:
             raw=socket.socket(socket.AF_INET,socket.SOCK_STREAM);raw.settimeout(4);raw.bind((LOCAL,0));raw.connect((ip,443))
             row["tcp"]=True
             ctx=ssl.create_default_context()
+            ctx.minimum_version=ssl.TLSVersion.TLSv1_2  # TLS 1.0/1.1 explicitly forbidden, including no-SNI diagnostics.
             if mode=="no_sni":
                 ctx.check_hostname=False;ctx.verify_mode=ssl.CERT_NONE; server_name=None
             else: server_name=host
