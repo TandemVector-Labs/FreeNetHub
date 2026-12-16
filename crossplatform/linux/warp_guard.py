@@ -2,6 +2,8 @@
 import json
 import os
 import pathlib
+import re
+import uuid
 import subprocess
 import sys
 import time
@@ -9,14 +11,28 @@ import time
 os.umask(0o077)
 
 def private_write(path, text):
-    path.write_text(text, encoding="utf-8")
-    os.chmod(path, 0o600)
+    # One disposable file per owned trial; refuse existing files or symlink
+    # leaves even if another local process happens to know the token.
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as stream:
+        stream.write(text)
 
+# The launcher installs this script in the same private user-state directory.
+# Arguments 3 and 4 are identity assertions, never destinations to open.
+if len(sys.argv) != 5 or not re.fullmatch(r"[0-9a-f]{32}", sys.argv[1]):
+    raise SystemExit("WARP_GUARD_TRIAL_IDENTITY_INVALID")
 token = sys.argv[1]
 seconds = int(sys.argv[2])
-keep = pathlib.Path(sys.argv[3])
-log = pathlib.Path(sys.argv[4])
-state_dir = keep.parent
+if seconds < 0 or seconds > 600:
+    raise SystemExit("WARP_GUARD_DEADLINE_INVALID")
+state_dir = pathlib.Path(__file__).resolve().parent
+keep = state_dir / ("warp_keep_" + token + ".ok")
+log = state_dir / ("warp_guard_" + token + ".log")
+if sys.argv[3] != str(keep) or sys.argv[4] != str(log):
+    raise SystemExit("WARP_GUARD_DESTINATION_NOT_CANONICAL")
 session_path = state_dir / "session.json"
 
 def read_session():
@@ -33,7 +49,7 @@ def clear_trial_session():
     try:
         if not trial_is_current():
             return
-        tmp = session_path.with_suffix(".json.tmp")
+        tmp = state_dir / ("session_" + uuid.uuid4().hex + ".json.tmp")
         private_write(tmp, json.dumps({
             "mode": None,
             "provider": None,
@@ -41,7 +57,6 @@ def clear_trial_session():
             "updated": time.time(),
         }, indent=2) + "\n")
         os.replace(tmp, session_path)
-        os.chmod(session_path, 0o600)
     except Exception:
         pass
 
