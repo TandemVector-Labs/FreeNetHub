@@ -5,8 +5,8 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 35876,
-      "sha256": "F1692D99ED568B8F62AF3871F7D6EBD658FCD0F8034BC61B11C1D6532600A9D4"
+      "bytes": 35999,
+      "sha256": "377397AD57CCC93417950AC0C83743F713EE56D3B15F189AD3C6DA10C687B31B"
     },
     {
       "file": "app/FreeNetHub.ps1",
@@ -44,6 +44,11 @@
       "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
+      "file": "tests/build_r21_metadata.py",
+      "bytes": 10522,
+      "sha256": "207BFC1DF85409F17C12589DC4D85AC0D7775050069575A928DAB9E8A159BB25"
+    },
+    {
       "file": "tests/chat4_r37_installed_parity.py",
       "bytes": 1057,
       "sha256": "81DC1A7165A82AF0EDFB23121F7E44D00C547DD321C1E46659580FDFCFF41C04"
@@ -72,6 +77,11 @@
       "file": "tests/test_engine.py",
       "bytes": 78655,
       "sha256": "9521DAD2C90220BAADA24EC4EE74E4A62E8AFA07C8D14E31F6EAC794955CDBAA"
+    },
+    {
+      "file": "tests/test_r21_historical_paths.py",
+      "bytes": 4223,
+      "sha256": "64643337569310797AE24AE49E8568A1B1DACD8AE5DC0B4D1A6C101FA1DC6CDF"
     },
     {
       "file": "tests/test_r34_direct_network.py",
