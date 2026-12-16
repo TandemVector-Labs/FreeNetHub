@@ -5,8 +5,8 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 35482,
-      "sha256": "798AB5B386E87BEA84226CC83F4D032D49C9E961E52A9A843FC43026CB006BDC"
+      "bytes": 35680,
+      "sha256": "2B2A33C5328500C2B2A25F64465B5FC5F5E1E21FEC907834E667DC693711498A"
     },
     {
       "file": "app/engine.py",
@@ -24,9 +24,19 @@
       "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
+      "file": "tests/r34_sni_probe.py",
+      "bytes": 1422,
+      "sha256": "2D99AC2EDC8CC524C84FB58AD08652E3335334FD8E6CC727C9DF4F96BFB4A2C1"
+    },
+    {
       "file": "tests/test_engine.py",
       "bytes": 77244,
       "sha256": "4F5E696E46EF0E33DB16D8FF30B490469D346AE70C1F057BF7986D272F8A12AF"
+    },
+    {
+      "file": "tests/test_r34_direct_network.py",
+      "bytes": 3177,
+      "sha256": "C6C448A96ECCB4B4FC9A9611F1E2C9D73168333E081AB7C7BC062FB4E96C46DE"
     },
     {
       "file": "tests/verify_public_tree.py",
