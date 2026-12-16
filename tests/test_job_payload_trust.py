@@ -33,6 +33,8 @@ class JobFileSourceTests(unittest.TestCase):
         self.assertIn("mode=trusted_dispatch_mode(ns.mode)",engine_source)
         self.assertIn("dispatch(ns.action,mode,ns.payload)",engine_source)
         self.assertNotIn("dispatch(ns.action,ns.mode,ns.payload)",engine_source)
+        self.assertIn("progress('در حال انجام درخواست','AUTO')",engine_source)
+        self.assertNotIn("progress('در حال انجام درخواست',mode)",engine_source)
 
     def test_exact_random_file_identity_for_four_action_kinds(self):
         for action,prefix,ext in (
