@@ -47,7 +47,7 @@ class JobFileSourceTests(unittest.TestCase):
             leaf=prefix+E.uuid.uuid4().hex+ext
             owned=self.root/"jobs"/leaf
             for raw in (
-                str(foreign), "/etc/passwd", str(self.root/"jobs"/".."/leaf.name),
+                str(foreign), "/etc/passwd", str(self.root/"jobs"/".."/leaf),
                 str(owned)+".bak", str(owned).replace("jobs","other"),
                 str(self.root/"jobs"/(prefix+"not-a-uuid"+ext)),
                 str(owned)+"; echo UNTRUSTED", "", 4, None,
