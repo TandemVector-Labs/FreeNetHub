@@ -17,10 +17,21 @@ class DirectAuditUnit(unittest.TestCase):
   nat={'cgnatConfirmed':True,'udpTraversalCandidate':True,'portControl':{'pcp':{'supported':False},'natPmp':{'supported':False}},'natClassification':'CGNAT_CONFIRMED_SHARED_100_64_10'}
   adapter={'available':True,'ipv6DefaultRoutes':0,'receivedPacketErrors':0,'outboundPacketErrors':0}
   def fake_curl(url,*args,**kwargs):
-   if 'cdn-cgi/trace' in url:return {'exit':0,'code':'200','seconds':.1,'body':'ip=164.215.159.13\nloc=IR\nwarp=off\ngateway=off','fetchPath':'SYSTEM_DNS','error':''}
-   code='401' if 'api.openai.com' in url else '000' if 'youtube.com' in url else '204' if 'google.com' in url else '200'
-   exit_code=63 if 'github.com' in url else 0 if code!='000' else 1
+   # Exact source-owned test endpoints. Substrings can match an attacker host,
+   # userinfo, query or URL path; no such input is a permitted mock target.
+   endpoints={
+    'https://api.openai.com/v1/models':('401',0),
+    'https://github.com/':('200',63),
+    'https://www.google.com/generate_204':('204',0),
+    'https://www.youtube.com/generate_204':('000',1),
+   }
+   if url=='https://www.cloudflare.com/cdn-cgi/trace':
+    return {'exit':0,'code':'200','seconds':.1,'body':'ip=164.215.159.13\nloc=IR\nwarp=off\ngateway=off','fetchPath':'SYSTEM_DNS','error':''}
+   if url not in endpoints:raise AssertionError('UNEXPECTED_DIRECT_AUDIT_URL')
+   code,exit_code=endpoints[url]
    return {'exit':exit_code,'code':code,'seconds':.2,'body':'','fetchPath':'SYSTEM_DNS','error':'MAX_FILESIZE_EXCEEDED' if exit_code==63 else '' if code!='000' else 'reset'}
+  for spoofed in ('https://github.com@evil.invalid/','https://api.openai.com.evil.invalid/v1/models','https://evil.invalid/?next=www.youtube.com','http://www.google.com/generate_204'):
+   with self.assertRaisesRegex(AssertionError,'UNEXPECTED_DIRECT_AUDIT_URL'):fake_curl(spoofed)
   with patch.object(E,'direct_route',side_effect=[route,route]),patch.object(E.DN,'audit',return_value=nat),patch.object(E.DN,'dns_interception_probe',return_value={'interceptionConfirmed':True}),patch.object(E,'direct_adapter_snapshot',return_value=adapter),patch.object(E,'curl',side_effect=fake_curl),patch.object(E,'write') as w:
    out=E.direct_network_audit()
   self.assertEqual(out['status'],'PASS_READ_ONLY')
