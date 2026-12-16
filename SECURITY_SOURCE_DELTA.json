@@ -10,8 +10,8 @@
     },
     {
       "file": "app/engine.py",
-      "bytes": 117313,
-      "sha256": "4B5A40DF8BAA2C8500D3A297AFC27766C58CC85F73062BA57ADECE0987C98B1E"
+      "bytes": 117725,
+      "sha256": "50600A428A05086F4C06DAA9EA9B64324D9D6BEA33D889D985AB0141D83C5F94"
     },
     {
       "file": "crossplatform/linux/freenet_hub_linux.py",
@@ -50,8 +50,8 @@
     },
     {
       "file": "tests/test_engine.py",
-      "bytes": 77244,
-      "sha256": "4F5E696E46EF0E33DB16D8FF30B490469D346AE70C1F057BF7986D272F8A12AF"
+      "bytes": 77703,
+      "sha256": "1F25911F532879834DC4B3664D631E55565622A9C3B20EDEEEC3EEC72D2371E2"
     },
     {
       "file": "tests/test_r34_direct_network.py",
