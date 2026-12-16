@@ -20,13 +20,13 @@
     },
     {
       "file": "crossplatform/linux/test_private_state_permissions.py",
-      "bytes": 3249,
-      "sha256": "4823C46C381B3753D8483763EBDCE75AACBB66F95EF5AB9B5F4E9D1BCF8AC2B0"
+      "bytes": 3747,
+      "sha256": "48558DCFDC21192A72B5A7BF8935491861FE1177DBC65C8A41E3B8CD681ECAF3"
     },
     {
       "file": "crossplatform/linux/warp_guard.py",
-      "bytes": 2991,
-      "sha256": "15900484D61C03418F0BA4717132F765D7EFF459ECF82C15C37A16CF6E40916E"
+      "bytes": 3426,
+      "sha256": "B4D925310E91C80EE2F236ADEE255544DF5F03A0BE307B5C8F1157460D33E23D"
     },
     {
       "file": "tests/ShellLaunchContractTest.cs",
