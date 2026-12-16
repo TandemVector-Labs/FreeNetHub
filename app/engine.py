@@ -390,8 +390,12 @@ def performance_rank_key(perf):
 def check():
  if JOB and (ROOT/'jobs'/f'{JOB}.cancel').exists():raise InterruptedError('CANCELLED')
  if time.monotonic()>DEADLINE:raise TimeoutError('OPERATION_DEADLINE')
+def job_identity_digest():
+ # UI is already selecting the exact per-job file by its random 128-bit name.
+ # Contents need only a one-way identity proof, not another plaintext bearer ID.
+ return hashlib.sha256(JOB.encode('ascii')).hexdigest().upper()
 def progress(message,mode=''):
- if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'job':JOB,'utc':now(),'message':message,'mode':mode})
+ if JOB:write(ROOT/'jobs'/f'{JOB}.progress.json',{'jobSha256':job_identity_digest(),'utc':now(),'message':message,'mode':mode})
 def env():return {k:v for k,v in os.environ.items() if k.lower() not in ('http_proxy','https_proxy','all_proxy','no_proxy')}
 def native(argv,timeout=10):
  check()
@@ -1937,6 +1941,6 @@ def main():
   if lock:
    with contextlib.suppress(Exception):lock.seek(0);msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
    lock.close()
-  record={'schema':1,'version':'4.0','job':JOB,'action':ns.action,'mode':ns.mode,'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
+  record={'schema':1,'version':'4.0','jobSha256':job_identity_digest(),'action':ns.action,'mode':ns.mode,'exit':code,'utc':now(),'result':result};write(result_file,record);write(ROOT/'last.json',record)
  return code
 if __name__=='__main__':raise SystemExit(main())
