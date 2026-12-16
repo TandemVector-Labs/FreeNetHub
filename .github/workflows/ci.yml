@@ -11,10 +11,15 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0 # org baseline and README are separately pinned
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.13'
-      - name: Verify public manifests
+      - name: Reject untrusted Standalone PowerShell launch targets
+        shell: pwsh
+        run: ./tests/Test-ShellLaunchContract.ps1
+      - name: Verify frozen organization release and SHA-pinned unreleased security source
         run: python tests/verify_public_tree.py
       - name: Scan public tree for private/runtime material
         run: python tests/security_scan_public.py
@@ -379,8 +384,25 @@ jobs:
   windows-installer-fresh:
     runs-on: windows-latest
     timeout-minutes: 25
+    # R53 release tests use the exact historical organization source, not
+    # security-edited current source or a fabricated historical digest.
+    defaults:
+      run:
+        working-directory: frozen-r53-org
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: b55f5242e7d288d23be2c7a1e183cf2598859fc8
+          path: frozen-r53-org
+      - name: Verify exact organization frozen R53 source before installer tests
+        shell: pwsh
+        run: |
+          if((git rev-parse HEAD) -cne 'b55f5242e7d288d23be2c7a1e183cf2598859fc8'){
+            throw 'ORG_R53_HISTORICAL_SOURCE_SHA_CHANGED'
+          }
+          python tests/verify_public_tree.py
+          if($LASTEXITCODE -ne 0){throw 'ORG_R53_FROZEN_MANIFEST_FAILED'}
+          Write-Output 'ORG_R53_FROZEN_INSTALLER_ONLY_NO_CANDIDATE_PROMOTION'
       - name: Ensure Inno Setup compiler
         shell: pwsh
         run: |
@@ -565,4 +587,4 @@ jobs:
       - ios-simulator-runtime
     runs-on: ubuntu-24.04
     steps:
-      - run: echo 'All desktop and virtualized external-gate validations passed.'
+      - run: echo 'All source and historical R53 installer gates passed; patched C#/Python source has NOT been packaged or released as old R53.'
