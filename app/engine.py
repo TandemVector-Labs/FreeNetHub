@@ -1973,7 +1973,7 @@ def main():
   try:msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
   except OSError:raise RuntimeError('BUSY_ANOTHER_JOB')
   mode=trusted_dispatch_mode(ns.mode)
-  progress('در حال انجام درخواست',mode);result=dispatch(ns.action,mode,ns.payload)
+  progress('در حال انجام درخواست','AUTO');result=dispatch(ns.action,mode,ns.payload)
   if isinstance(result,dict) and result.get('healthy') is False and ns.action in ('Connect','Verify'):code=3
  except (Exception,KeyboardInterrupt) as e:
   code=20 if isinstance(e,InterruptedError) else 124 if isinstance(e,TimeoutError) else 1;result={'error':str(e),'kind':type(e).__name__}
