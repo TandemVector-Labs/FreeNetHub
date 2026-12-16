@@ -14,19 +14,24 @@
       "sha256": "4B5A40DF8BAA2C8500D3A297AFC27766C58CC85F73062BA57ADECE0987C98B1E"
     },
     {
-      "file": "tests/ShellLaunchContractTest.cs",
-      "bytes": 3390,
-      "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
+      "file": "crossplatform/linux/test_private_state_permissions.py",
+      "bytes": 3249,
+      "sha256": "4823C46C381B3753D8483763EBDCE75AACBB66F95EF5AB9B5F4E9D1BCF8AC2B0"
     },
     {
-      "file": "tests/Test-ShellLaunchContract.ps1",
-      "bytes": 1263,
-      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
+      "file": "crossplatform/linux/warp_guard.py",
+      "bytes": 2991,
+      "sha256": "15900484D61C03418F0BA4717132F765D7EFF459ECF82C15C37A16CF6E40916E"
     },
     {
       "file": "tests/r34_sni_probe.py",
       "bytes": 1422,
       "sha256": "2D99AC2EDC8CC524C84FB58AD08652E3335334FD8E6CC727C9DF4F96BFB4A2C1"
+    },
+    {
+      "file": "tests/ShellLaunchContractTest.cs",
+      "bytes": 3390,
+      "sha256": "DA77434CD23B229DFFE781BFC33B86B9733B7693FF4B2F46B8610161FD38DD63"
     },
     {
       "file": "tests/test_engine.py",
@@ -37,6 +42,11 @@
       "file": "tests/test_r34_direct_network.py",
       "bytes": 3177,
       "sha256": "C6C448A96ECCB4B4FC9A9611F1E2C9D73168333E081AB7C7BC062FB4E96C46DE"
+    },
+    {
+      "file": "tests/Test-ShellLaunchContract.ps1",
+      "bytes": 1263,
+      "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
       "file": "tests/verify_public_tree.py",
