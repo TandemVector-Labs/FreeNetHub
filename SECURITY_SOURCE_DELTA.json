@@ -15,8 +15,8 @@
     },
     {
       "file": "app/engine.py",
-      "bytes": 119992,
-      "sha256": "64CAF394C29766D6D0661B55F6F0F52EC878C97F1977AACCD15317644CA916AD"
+      "bytes": 119994,
+      "sha256": "821EE5807D6016F5245D0B44FE261B961C5136493BFEB1341E5A9AA97C7559CF"
     },
     {
       "file": "crossplatform/linux/freenet_hub_linux.py",
@@ -80,8 +80,8 @@
     },
     {
       "file": "tests/test_job_payload_trust.py",
-      "bytes": 6295,
-      "sha256": "C8DFED52A3B73FE9FE1448006801CBA70BAC1FD592D5B38D4CACC278F6C37054"
+      "bytes": 6488,
+      "sha256": "D494894FFF351C687DC59ED602B27EC567E6643095CF4F9D5ADFBEC1550F238F"
     },
     {
       "file": "tests/test_r21_historical_paths.py",
