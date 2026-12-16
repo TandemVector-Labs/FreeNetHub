@@ -13,6 +13,12 @@ $reg="HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$guid"
 $root=Split-Path $PSScriptRoot -Parent
 if(-not $env:RUNNER_TEMP){throw 'DISPOSABLE_WINDOWS_GITHUB_RUNNER_REQUIRED'}
 if($env:GITHUB_ACTIONS -ne 'true'){throw 'GITHUB_ACTIONS_ENV_REQUIRED'}
+if(-not (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)){throw 'CI_RUNNER_TEMP_NOT_DIRECTORY'}
+# Python tempfile.gettempdir() and PowerShell Git worktree creation use
+# the identical first-party runner temp, not independently inherited TMP.
+foreach($tempVar in @('TMPDIR','TEMP','TMP')){
+  [Environment]::SetEnvironmentVariable($tempVar,$env:RUNNER_TEMP,'Process')
+}
 if(git -C $root status --porcelain){throw 'SOURCE_REPO_DIRTY'}
 if((git -C $root rev-list -n 1 $base) -ne $base){throw 'BASE_COMMIT_UNAVAILABLE'}
 if(Test-Path $reg){throw 'CI_APP_REGISTRY_PREEXISTS'}
