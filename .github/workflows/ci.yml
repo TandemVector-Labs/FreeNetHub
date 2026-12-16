@@ -32,6 +32,10 @@ jobs:
         run: ./tests/test_prepare_upgrade_wait.ps1
       - name: Engine unit tests
         run: python tests/test_engine.py
+      - name: Direct-network HTTPS endpoint mock regression and TLS 1.2 syntax
+        run: |
+          python tests/test_r34_direct_network.py
+          python -m py_compile tests/r34_sni_probe.py
       - name: Reject stale Windows node health and throughput data
         run: python tests/test_node_health_freshness.py
       - name: Gateway unit tests
