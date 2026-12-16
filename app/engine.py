@@ -1900,11 +1900,19 @@ def dispatch(action,mode,payload):
   return {'releases':rows,'selfUpdate':update_release(),'autoInstallation':False}
  raise ValueError('ACTION_NOT_ALLOWED')
 
+def trusted_job_id(value):
+ # Decode the already required 128-bit hexadecimal identifier to a number,
+ # then create a fresh canonical lowercase 32-character identity. A path
+ # separator, traversal sequence or command punctuation cannot survive this
+ # numeric boundary into ROOT/jobs (including failure and rollback paths).
+ if not isinstance(value,str) or not re.fullmatch(r'[a-f0-9]{32}',value):
+  raise ValueError('BAD_JOB')
+ return format(int(value,16),'032x')
+
 def main():
  global JOB,DEADLINE
  a=argparse.ArgumentParser();a.add_argument('--action',required=True);a.add_argument('--mode',default='AUTO');a.add_argument('--job',required=True);a.add_argument('--payload',default='');a.add_argument('--budget',type=int,default=240);ns=a.parse_args()
- if not re.fullmatch('[a-f0-9]{32}',ns.job):raise ValueError('BAD_JOB')
- JOB=ns.job;DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
+ JOB=trusted_job_id(ns.job);DEADLINE=time.monotonic()+min(max(ns.budget,10),600);result_file=ROOT/'jobs'/f'{JOB}.json'
  if result_file.exists():return 2
  lock=None;result={};code=0
  try:
