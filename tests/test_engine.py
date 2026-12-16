@@ -4,6 +4,29 @@ R=pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(R/'app'));import engine as E
 
 class Unit(unittest.TestCase):
+ def test_trusted_job_id_preserves_32hex_and_refuses_path_sources(self):
+  for good in ('0'*32,'f'*32,'00000000000000000000000000000001','0123456789abcdef0123456789abcdef'):
+   self.assertEqual(E.trusted_job_id(good),good)
+  for bad in ('', '0'*31, '0'*33, '../etc/passwd', 'A'*32,
+              '0'*31+'/', '0'*31+'\\\\', '0'*32+'\\n', None, 1, 'f'*16+'+'+'f'*15):
+   with self.subTest(bad=bad):
+    with self.assertRaises(ValueError): E.trusted_job_id(bad)
+ def test_job_status_receipt_uses_hashed_identity_and_ui_compatibility(self):
+  raw='0123456789abcdef0123456789abcdef'
+  with tempfile.TemporaryDirectory(prefix='fnh-job-status-') as td:
+   with patch.object(E,'ROOT',pathlib.Path(td)),patch.object(E,'JOB',raw):
+    E.progress('مرحله آزمون','NODE')
+    payload=(pathlib.Path(td)/'jobs'/(raw+'.progress.json')).read_text(encoding='utf-8')
+    data=json.loads(payload)
+    self.assertNotIn(raw,payload)
+    self.assertNotIn('job',data)
+    self.assertEqual(data['jobSha256'],E.hashlib.sha256(raw.encode('ascii')).hexdigest().upper())
+    self.assertEqual(data['message'],'مرحله آزمون')
+  ui=(R/'app/FreeNetHub.ps1').read_text(encoding='utf-8-sig')
+  self.assertIn('function Job-Digest([string]$id)',ui)
+  self.assertIn("$s.ContainsKey('jobSha256')",ui)
+  self.assertIn("$r.ContainsKey('jobSha256')",ui)
+  self.assertIn("$r.ContainsKey('job')",ui) # historical read-only compatibility
  def test_trace_crlf(self):self.assertEqual(E.trace('ip=1.2.3.4\r\nloc=AT\r\n')['loc'],'AT')
  def test_trace_ipv6(self):self.assertEqual(E.trace('ip=2001:db8::1\nloc=T1')['loc'],'T1')
  def test_trace_invalid(self):self.assertEqual(E.trace('ip=999.999.1.1\nloc=AT'),{})
