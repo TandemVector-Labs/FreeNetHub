@@ -10,8 +10,8 @@
     },
     {
       "file": "app/FreeNetHub.ps1",
-      "bytes": 212053,
-      "sha256": "5BB7B781D0316A3E5E25E4819BDC105A7646529C1F4A3DD1201BABC06289C66F"
+      "bytes": 107041,
+      "sha256": "BBBCAC3050C3A8A657E19C6DDA9C78E4A4CAD642DD2F2B4FDE6680F4980A6DE3"
     },
     {
       "file": "app/engine.py",
