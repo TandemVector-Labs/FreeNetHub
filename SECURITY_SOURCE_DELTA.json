@@ -5,8 +5,8 @@
   "files": [
     {
       "file": ".github/workflows/ci.yml",
-      "bytes": 35680,
-      "sha256": "2B2A33C5328500C2B2A25F64465B5FC5F5E1E21FEC907834E667DC693711498A"
+      "bytes": 35828,
+      "sha256": "F76DC09A35994F5B2559AB8C677B9B5DF7C2C94DBBA50AA763AEA219FE148E0E"
     },
     {
       "file": "app/engine.py",
@@ -39,6 +39,11 @@
       "sha256": "2BAF308043C9E49611357C7B672E0C2BC90C45212DA2570D2144D4FBFB105639"
     },
     {
+      "file": "tests/chat4_r37_installed_parity.py",
+      "bytes": 1057,
+      "sha256": "81DC1A7165A82AF0EDFB23121F7E44D00C547DD321C1E46659580FDFCFF41C04"
+    },
+    {
       "file": "tests/r34_sni_probe.py",
       "bytes": 1422,
       "sha256": "2D99AC2EDC8CC524C84FB58AD08652E3335334FD8E6CC727C9DF4F96BFB4A2C1"
@@ -54,14 +59,29 @@
       "sha256": "C6C448A96ECCB4B4FC9A9611F1E2C9D73168333E081AB7C7BC062FB4E96C46DE"
     },
     {
+      "file": "tests/test_windows_known_folders.py",
+      "bytes": 1048,
+      "sha256": "83A71AEFAA07E2AB86BE48EF89739526E5DD609B320D70D23774D8030A34B5C6"
+    },
+    {
       "file": "tests/verify_public_tree.py",
       "bytes": 6184,
       "sha256": "2DCA1F0F0EEA6A4B9465018FA9697E52D5F73C3E50B7C3CA0F417218926927C9"
     },
     {
+      "file": "tests/verify_r38_installed_payload.py",
+      "bytes": 1862,
+      "sha256": "97FE38D584A66CA71BBDD15B7A1469818DA89701904EC65CDC534C027CCF08E5"
+    },
+    {
       "file": "tests/verify_security_source_delta.py",
       "bytes": 5935,
       "sha256": "AC68D04658E183F60D9EBF38B89338148D23026482A19784B1E8CBFCD5CE7DBB"
+    },
+    {
+      "file": "tests/windows_known_folders.py",
+      "bytes": 1825,
+      "sha256": "545E2D7D02BBDDF67DDCDF4AD91442045E0579331020FDD9F5749B22C210870F"
     },
     {
       "file": "windows/standalone/FreeNetHubShell.cs",
